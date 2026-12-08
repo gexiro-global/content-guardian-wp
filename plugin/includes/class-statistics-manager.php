@@ -5,7 +5,7 @@
  * Handles protection statistics, analytics queries, and automatic log retention pruning.
  *
  * @package ContentGuardian
- * @version 3.3.7
+ * @version 3.3.8
  */
 
 if (!defined('ABSPATH')) {
@@ -77,7 +77,7 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
 
             try {
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-                $total_blocks = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $table_name));
+                $total_events = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $table_name));
 
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
                 $grouped = $wpdb->get_results(
@@ -91,6 +91,11 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
                     }
                 }
 
+                $passive_probes_total = ($counts['rest_scrape_probe'] ?? 0)
+                    + ($counts['ai_bot_probe'] ?? 0)
+                    + ($counts['cli_scraper_probe'] ?? 0);
+                $active_blocks = max(0, $total_events - $passive_probes_total);
+
                 $now_ts = current_time('timestamp');
                 $today = gmdate('Y-m-d', $now_ts);
                 $week_ago = gmdate('Y-m-d', $now_ts - (7 * DAY_IN_SECONDS));
@@ -98,15 +103,15 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
 
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
                 $today_blocks = (int) $wpdb->get_var(
-                    $wpdb->prepare('SELECT COUNT(*) FROM %i WHERE DATE(created_at) = %s', $table_name, $today)
+                    $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE DATE(created_at) = %s AND event_type NOT IN ('rest_scrape_probe', 'ai_bot_probe', 'cli_scraper_probe')", $table_name, $today)
                 );
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
                 $this_week_blocks = (int) $wpdb->get_var(
-                    $wpdb->prepare('SELECT COUNT(*) FROM %i WHERE DATE(created_at) >= %s', $table_name, $week_ago)
+                    $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE DATE(created_at) >= %s AND event_type NOT IN ('rest_scrape_probe', 'ai_bot_probe', 'cli_scraper_probe')", $table_name, $week_ago)
                 );
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
                 $this_month_blocks = (int) $wpdb->get_var(
-                    $wpdb->prepare('SELECT COUNT(*) FROM %i WHERE DATE(created_at) >= %s', $table_name, $month_ago)
+                    $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE DATE(created_at) >= %s AND event_type NOT IN ('rest_scrape_probe', 'ai_bot_probe', 'cli_scraper_probe')", $table_name, $month_ago)
                 );
 
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -121,7 +126,9 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
                 }
 
                 return [
-                    'total_blocks' => $total_blocks,
+                    'total_blocks' => $active_blocks,
+                    'active_blocks' => $active_blocks,
+                    'total_events' => $total_events,
                     'right_clicks_blocked' => $counts['right_click'] ?? 0,
                     'copy_attempts_blocked' => $counts['copy_attempt'] ?? 0,
                     'f12_blocks' => $counts['f12_block'] ?? 0,
@@ -136,7 +143,8 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
                     'this_month_blocks' => $this_month_blocks,
                     'rest_scrape_probes' => $counts['rest_scrape_probe'] ?? 0,
                     'ai_bot_probes' => $counts['ai_bot_probe'] ?? 0,
-                    'automated_probes_total' => ($counts['rest_scrape_probe'] ?? 0) + ($counts['ai_bot_probe'] ?? 0),
+                    'cli_scraper_probes' => $counts['cli_scraper_probe'] ?? 0,
+                    'automated_probes_total' => $passive_probes_total,
                     'top_protected_pages' => $top_protected_pages
                 ];
             } catch (\Throwable $e) {
@@ -147,6 +155,8 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
         private function get_empty_stats(): array {
             return [
                 'total_blocks' => 0,
+                'active_blocks' => 0,
+                'total_events' => 0,
                 'right_clicks_blocked' => 0,
                 'copy_attempts_blocked' => 0,
                 'f12_blocks' => 0,
@@ -161,6 +171,7 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
                 'this_month_blocks' => 0,
                 'rest_scrape_probes' => 0,
                 'ai_bot_probes' => 0,
+                'cli_scraper_probes' => 0,
                 'automated_probes_total' => 0,
                 'top_protected_pages' => []
             ];
@@ -252,7 +263,7 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
 
 
         public function record_passive_probe(string $event_type, string $request_path): void {
-            $allowed = ['rest_scrape_probe', 'ai_bot_probe'];
+            $allowed = ['rest_scrape_probe', 'ai_bot_probe', 'cli_scraper_probe'];
             if (!in_array($event_type, $allowed, true)) {
                 return;
             }
@@ -283,8 +294,9 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
                     'page_url' => $clean_path,
                     'user_agent' => $ua,
                     'ip_address' => substr($anon_ip, 0, 45),
+                    'created_at' => current_time('mysql'),
                 ],
-                ['%s', '%s', '%s', '%s']
+                ['%s', '%s', '%s', '%s', '%s']
             );
         }
 

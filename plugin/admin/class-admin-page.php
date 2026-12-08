@@ -5,7 +5,7 @@
  * Handles dashboard, settings, and statistics UI for Content Guardian FREE.
  *
  * @package ContentGuardian
- * @version 3.3.7
+ * @version 3.3.8
  */
 
 if (!defined('ABSPATH')) {
@@ -39,9 +39,9 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
             $rss_full_text = ((int) get_option('rss_use_excerpt', 0)) === 0;
             $automated_probes = (int) ($data['automated_probes_total'] ?? 0);
             $rest_sample_url = function_exists('rest_url') ? rest_url('wp/v2/posts?per_page=3') : home_url('/wp-json/wp/v2/posts?per_page=3');
-            $audit_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=exposure-audit&utm_campaign=v337#pricing';
-            $banner_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=dashboard-banner&utm_campaign=v337#pricing';
-            $eco_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=ecosystem-box&utm_campaign=v337#ecosystem';
+            $audit_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=exposure-audit&utm_campaign=v338#pricing';
+            $banner_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=dashboard-banner&utm_campaign=v338#pricing';
+            $eco_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=ecosystem-box&utm_campaign=v338#ecosystem';
             ?>
             <div class="wrap">
                 <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #f8fafc; padding: 22px 24px; margin: 0 -20px 20px -20px; border-radius: 8px; border-bottom: 3px solid #10b981;">
@@ -79,12 +79,14 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                                             (int) $published_posts,
                                             (int) $woo_products
                                         );
-                                    } else {
+                                    } elseif ($published_posts > 0) {
                                         printf(
                                             /* translators: %d: post count */
                                             esc_html__('%d published posts are readable in full HTML via /wp-json/wp/v2/posts (100 per request) without triggering browser copy shields.', 'gexiro-content-protection'),
                                             (int) $published_posts
                                         );
+                                    } else {
+                                        esc_html_e('The WordPress REST API endpoint /wp-json/wp/v2/posts is enabled and serves full post HTML to scrapers without triggering browser copy shields.', 'gexiro-content-protection');
                                     }
                                     ?>
                                 </p>
@@ -92,7 +94,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                                     <?php esc_html_e('Inspect Your Live /wp-json/ Feed', 'gexiro-content-protection'); ?> &rarr;
                                 </a>
                                 <br>
-                                <a href="<?php echo esc_url('https://gexiro.com/en/tools/wordpress-exposure-check?utm_source=wp-plugin&utm_medium=exposure-audit&utm_campaign=v337'); ?>" target="_blank" rel="noopener" style="display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: #059669; text-decoration: none;">
+                                <a href="<?php echo esc_url('https://gexiro.com/en/tools/wordpress-exposure-check?utm_source=wp-plugin&utm_medium=exposure-audit&utm_campaign=v338'); ?>" target="_blank" rel="noopener" style="display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: #059669; text-decoration: none;">
                                     <?php esc_html_e('Run Free External Exposure Check (REST, WooCommerce, RSS & AI)', 'gexiro-content-protection'); ?> &rarr;
                                 </a>
                             </div>
@@ -122,10 +124,11 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                                     <p style="margin: 8px 0 12px 0; color: #475569; font-size: 12px;">
                                         <?php
                                         printf(
-                                            /* translators: 1: REST probes count, 2: AI bot probes count */
-                                            esc_html__('Detected %1$d anonymous REST pulls and %2$d AI crawler / CLI scraper hits (GPTBot, ClaudeBot, Bytespider, curl).', 'gexiro-content-protection'),
+                                            /* translators: 1: REST probes count, 2: AI bot probes count, 3: CLI scraper probes count */
+                                            esc_html__('Detected %1$d anonymous REST pulls, %2$d AI crawler hits, and %3$d CLI scraper probes (GPTBot, ClaudeBot, Amazonbot, curl).', 'gexiro-content-protection'),
                                             (int) ($data['rest_scrape_probes'] ?? 0),
-                                            (int) ($data['ai_bot_probes'] ?? 0)
+                                            (int) ($data['ai_bot_probes'] ?? 0),
+                                            (int) ($data['cli_scraper_probes'] ?? 0)
                                         );
                                         ?>
                                     </p>
@@ -153,7 +156,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                             <?php esc_html_e('Upgrade to PRO (-25% Code: LAUNCH25)', 'gexiro-content-protection'); ?>
                         </a>
                         <a href="<?php echo esc_url('https://wordpress.org/support/plugin/gexiro-content-protection/reviews/#new-post'); ?>" target="_blank" rel="noopener" class="button button-secondary" style="background: #1e293b; border-color: #334155; color: #f8fafc; padding: 8px 14px;">
-                            <?php esc_html_e('Rate 5 Stars on WordPress.org', 'gexiro-content-protection'); ?>
+                            <?php esc_html_e('Leave a Review on WordPress.org', 'gexiro-content-protection'); ?>
                         </a>
                     </div>
                 </div>
@@ -243,7 +246,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
                             <div style="text-align: center; padding: 15px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
                                 <div style="font-size: 24px; font-weight: 700; color: #0f172a;"><?php echo esc_html(number_format_i18n($data['total_blocks'])); ?></div>
-                                <div style="font-size: 12px; color: #64748b;"><?php esc_html_e('Total Blocks', 'gexiro-content-protection'); ?></div>
+                                <div style="font-size: 12px; color: #64748b;"><?php esc_html_e('Active Browser Blocks', 'gexiro-content-protection'); ?></div>
                             </div>
                             <div style="text-align: center; padding: 15px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
                                 <div style="font-size: 24px; font-weight: 700; color: #0284c7;"><?php echo esc_html(number_format_i18n($data['right_clicks_blocked'])); ?></div>
@@ -259,7 +262,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                             </div>
                             <div style="text-align: center; padding: 15px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px;">
                                 <div style="font-size: 24px; font-weight: 700; color: #dc2626;"><?php echo esc_html(number_format_i18n($data['automated_probes_total'] ?? 0)); ?></div>
-                                <div style="font-size: 12px; color: #991b1b;"><?php esc_html_e('AI & REST Probes', 'gexiro-content-protection'); ?></div>
+                                <div style="font-size: 12px; color: #991b1b;"><?php esc_html_e('AI, CLI & REST Probes', 'gexiro-content-protection'); ?></div>
                             </div>
                         </div>
                     </div>
@@ -298,6 +301,8 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                 update_option('content_guardian_admin_bypass', isset($_POST['admin_bypass']) ? 1 : 0);
                 update_option('content_guardian_show_alerts', isset($_POST['show_alerts']) ? 1 : 0);
                 update_option('content_guardian_delete_data_on_uninstall', isset($_POST['delete_data_on_uninstall']) ? 1 : 0);
+                update_option('content_guardian_tdm_reservation_header', isset($_POST['tdm_reservation_header']) ? 1 : 0);
+                update_option('content_guardian_block_ai_bots_robots', isset($_POST['block_ai_bots_robots']) ? 1 : 0);
 
                 if (isset($_POST['custom_message'])) {
                     update_option('content_guardian_custom_message', sanitize_text_field(wp_unslash($_POST['custom_message'])));
@@ -313,6 +318,8 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
             $admin_bypass = (int) get_option('content_guardian_admin_bypass', 1);
             $show_alerts = (int) get_option('content_guardian_show_alerts', 0);
             $delete_data_on_uninstall = (int) get_option('content_guardian_delete_data_on_uninstall', 0);
+            $tdm_reservation_header = (int) get_option('content_guardian_tdm_reservation_header', 0);
+            $block_ai_bots_robots = (int) get_option('content_guardian_block_ai_bots_robots', 0);
             $custom_message = (string) get_option('content_guardian_custom_message', 'Content is protected!');
             $disable_right_click = (int) get_option('content_guardian_disable_right_click', 1);
             $disable_text_selection = (int) get_option('content_guardian_disable_text_selection', 1);
@@ -393,6 +400,20 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                                     </td>
                                 </tr>
                                 <tr>
+                                    <th scope="row"><label for="tdm_reservation_header"><?php esc_html_e('W3C TDM-Reservation Header (Opt-In)', 'gexiro-content-protection'); ?></label></th>
+                                    <td>
+                                        <input type="checkbox" id="tdm_reservation_header" name="tdm_reservation_header" <?php checked($tdm_reservation_header, 1); ?> />
+                                        <label for="tdm_reservation_header"><?php esc_html_e('Emit TDM-Reservation: 1 HTTP header on frontend pages (EU AI Act Art. 53 / DSM Art. 4 signal)', 'gexiro-content-protection'); ?></label>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><label for="block_ai_bots_robots"><?php esc_html_e('AI Crawler robots.txt Rules (Opt-In)', 'gexiro-content-protection'); ?></label></th>
+                                    <td>
+                                        <input type="checkbox" id="block_ai_bots_robots" name="block_ai_bots_robots" <?php checked($block_ai_bots_robots, 1); ?> />
+                                        <label for="block_ai_bots_robots"><?php esc_html_e('Add Disallow: / directives for GPTBot, ClaudeBot, Google-Extended, CCBot, Bytespider, and PerplexityBot in virtual /robots.txt (keeps Google Search and Bing allowed)', 'gexiro-content-protection'); ?></label>
+                                    </td>
+                                </tr>
+                                <tr>
                                     <th scope="row"><label for="delete_data_on_uninstall"><?php esc_html_e('Clean Uninstall (GDPR / Hygiene)', 'gexiro-content-protection'); ?></label></th>
                                     <td>
                                         <input type="checkbox" id="delete_data_on_uninstall" name="delete_data_on_uninstall" <?php checked($delete_data_on_uninstall, 1); ?> />
@@ -442,7 +463,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px;">
                     <div style="background: #ffffff; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center; border-left: 4px solid #0f172a;">
                         <div style="font-size: 28px; font-weight: 700; color: #0f172a;"><?php echo esc_html(number_format_i18n($stats['total_blocks'])); ?></div>
-                        <div style="font-size: 13px; color: #64748b; margin-top: 4px;"><?php esc_html_e('Total Protection Events', 'gexiro-content-protection'); ?></div>
+                        <div style="font-size: 13px; color: #64748b; margin-top: 4px;"><?php esc_html_e('Active Browser Blocks', 'gexiro-content-protection'); ?></div>
                     </div>
                     <div style="background: #ffffff; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center; border-left: 4px solid #0284c7;">
                         <div style="font-size: 28px; font-weight: 700; color: #0284c7;"><?php echo esc_html(number_format_i18n($stats['today_blocks'])); ?></div>
@@ -458,7 +479,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                     </div>
                     <div style="background: #ffffff; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center; border-left: 4px solid #dc2626;">
                         <div style="font-size: 28px; font-weight: 700; color: #dc2626;"><?php echo esc_html(number_format_i18n($stats['automated_probes_total'] ?? 0)); ?></div>
-                        <div style="font-size: 13px; color: #64748b; margin-top: 4px;"><?php esc_html_e('AI & REST Probes', 'gexiro-content-protection'); ?></div>
+                        <div style="font-size: 13px; color: #64748b; margin-top: 4px;"><?php esc_html_e('AI, CLI & REST Probes', 'gexiro-content-protection'); ?></div>
                     </div>
                 </div>
 

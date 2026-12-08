@@ -7,7 +7,7 @@
  * and PHP2Shell-hardened telemetry.
  *
  * @package ContentGuardian
- * @version 3.3.5
+ * @version 3.3.8
  */
 
 if (!defined('ABSPATH')) {
@@ -31,6 +31,8 @@ if (!class_exists('Content_Guardian_Free_Protection_Engine', false)) {
 
             add_action('init', [$this, 'refresh_options']);
             add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_protection'], 20);
+            add_action('send_headers', [$this, 'maybe_send_tdm_header']);
+            add_filter('robots_txt', [$this, 'maybe_filter_ai_robots_txt'], 10, 2);
 
             add_action('wp_ajax_nopriv_content_guardian_log_event', [$this, 'log_protection_event']);
             add_action('wp_ajax_content_guardian_log_event', [$this, 'log_protection_event']);
@@ -50,6 +52,8 @@ if (!class_exists('Content_Guardian_Free_Protection_Engine', false)) {
                 'show_alerts' => (int) get_option('content_guardian_show_alerts', 0),
                 'custom_message' => (string) get_option('content_guardian_custom_message', 'Content is protected!'),
                 'admin_bypass' => (int) get_option('content_guardian_admin_bypass', 1),
+                'tdm_reservation_header' => (int) get_option('content_guardian_tdm_reservation_header', 0),
+                'block_ai_bots_robots' => (int) get_option('content_guardian_block_ai_bots_robots', 0),
             ];
         }
 
@@ -61,6 +65,43 @@ if (!class_exists('Content_Guardian_Free_Protection_Engine', false)) {
                 'disable_drag_drop',
             ];
             return in_array($feature_name, $free_features, true);
+        }
+
+        public function maybe_send_tdm_header(): void {
+            if (is_admin() || headers_sent() || (defined('REST_REQUEST') && REST_REQUEST) || (defined('DOING_AJAX') && DOING_AJAX)) {
+                return;
+            }
+            if (empty($this->options)) {
+                $this->options = $this->get_protection_settings();
+            }
+            if (!empty($this->options['tdm_reservation_header'])) {
+                header('TDM-Reservation: 1');
+            }
+        }
+
+        public function maybe_filter_ai_robots_txt($output, $public): string {
+            $base = (string) $output;
+            if (!$public || (string) $public === '0') {
+                return $base;
+            }
+            if (empty($this->options)) {
+                $this->options = $this->get_protection_settings();
+            }
+            if (empty($this->options['block_ai_bots_robots'])) {
+                return $base;
+            }
+            $bots = ['GPTBot', 'ClaudeBot', 'Google-Extended', 'CCBot', 'Bytespider', 'PerplexityBot'];
+            $additions = [];
+            foreach ($bots as $bot) {
+                if (stripos($base, 'User-agent: ' . $bot) === false) {
+                    $additions[] = 'User-agent: ' . $bot . "\nDisallow: /";
+                }
+            }
+            if (empty($additions)) {
+                return $base;
+            }
+            $sep = ($base !== '' && substr($base, -1) !== "\n") ? "\n" : '';
+            return $base . $sep . "\n# Gexiro Content Protection - Opt-In AI Training Crawler Rules\n" . implode("\n\n", $additions) . "\n";
         }
 
         public function enqueue_frontend_protection(): void {
@@ -78,8 +119,8 @@ if (!class_exists('Content_Guardian_Free_Protection_Engine', false)) {
 
             $css_rules = [];
             if ($this->options['disable_text_selection'] && $this->is_feature_available('disable_text_selection')) {
-                $css_rules[] = 'body, body *:not(input):not(textarea):not([contenteditable="true"]) { -webkit-user-select: none !important; -moz-user-select: none !important; -ms-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }';
-                $css_rules[] = 'input, textarea, [contenteditable="true"] { -webkit-user-select: text !important; -moz-user-select: text !important; user-select: text !important; }';
+                $css_rules[] = 'body, body *:not(input):not(textarea):not(select):not([contenteditable="true"]):not([contenteditable="true"] *) { -webkit-user-select: none !important; -moz-user-select: none !important; -ms-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }';
+                $css_rules[] = 'input, textarea, select, [contenteditable="true"], [contenteditable="true"] * { -webkit-user-select: text !important; -moz-user-select: text !important; user-select: text !important; }';
                 $css_rules[] = '::selection { background: transparent !important; } ::-moz-selection { background: transparent !important; }';
             }
             if ($this->options['disable_drag_drop'] && $this->is_feature_available('disable_drag_drop')) {
@@ -119,8 +160,10 @@ if (!class_exists('Content_Guardian_Free_Protection_Engine', false)) {
                     '    if (!cfg) { return; }',
                     '    function isEditableTarget(el) {',
                     '        if (!el) { return false; }',
-                    "        var tag = (el.tagName || '').toUpperCase();",
-                    "        return tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable === true;",
+                    '        var node = el.nodeType === 1 ? el : el.parentElement;',
+                    '        if (!node) { return false; }',
+                    "        var tag = (node.tagName || '').toUpperCase();",
+                    "        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || node.isContentEditable === true || !!(node.closest && node.closest('[contenteditable=\"true\"]'));",
                     '    }',
                     '    function logEvent(eventType) {',
                     '        var payload = new URLSearchParams();',
@@ -137,6 +180,7 @@ if (!class_exists('Content_Guardian_Free_Protection_Engine', false)) {
                     '    }',
                     '    if (cfg.rightClick) {',
                     "        document.addEventListener('contextmenu', function(e) {",
+                    '            if (isEditableTarget(e.target)) { return; }',
                     '            e.preventDefault();',
                     '            e.stopPropagation();',
                     "            logEvent('right_click');",

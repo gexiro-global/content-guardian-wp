@@ -5,7 +5,7 @@
  * Handles settings validation, sanitization, and persistence for the FREE edition.
  *
  * @package ContentGuardian
- * @version 3.3.5
+ * @version 3.3.8
  */
 
 if (!defined('ABSPATH')) {
@@ -26,6 +26,8 @@ if (!class_exists('Content_Guardian_Free_Settings_Manager', false)) {
             'admin_bypass',
             'show_alerts',
             'delete_data_on_uninstall',
+            'tdm_reservation_header',
+            'block_ai_bots_robots',
         ];
 
         public function __construct() {}
@@ -83,6 +85,8 @@ if (!class_exists('Content_Guardian_Free_Settings_Manager', false)) {
                 'admin_bypass' => 1,
                 'show_alerts' => 0,
                 'delete_data_on_uninstall' => 0,
+                'tdm_reservation_header' => 0,
+                'block_ai_bots_robots' => 0,
                 'custom_message' => 'Content is protected!',
             ];
         }

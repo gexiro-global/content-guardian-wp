@@ -51,6 +51,13 @@ $content_guardian_free_options = [
     'content_guardian_audit_notice_dismissed',
     'content_guardian_activated_at',
     'content_guardian_review_dismissed',
+    'content_guardian_tdm_reservation_header',
+    'content_guardian_block_ai_bots_robots',
+    'content_guardian_interface_language',
+    'content_guardian_db_version',
+    'content_guardian_total_blocks',
+    'content_guardian_last_reset',
+    'content_guardian_last_prune',
 ];
 
 foreach ($content_guardian_free_options as $content_guardian_opt) {
@@ -58,6 +65,7 @@ foreach ($content_guardian_free_options as $content_guardian_opt) {
 }
 delete_transient('cg_free_rest_probe_lock');
 delete_transient('cg_free_ai_probe_lock');
+delete_transient('cg_free_cli_probe_lock');
 
 global $wpdb;
 $content_guardian_stats_table = $wpdb->prefix . 'content_guardian_statistics';

@@ -3,7 +3,7 @@
  * Plugin Name: Gexiro Content Protection
  * Plugin URI: https://gexiro.com/en/products/content-guardian-pro
  * Description: Lightweight, zero-dependency WordPress & WooCommerce content protection with browser copy shield and live REST API / AI crawler exposure audit. Upgrade to PRO for 21 full-stack protection modules.
- * Version: 3.3.7
+ * Version: 3.3.8
  * Author: Gexiro
  * Author URI: https://gexiro.com
  * Text Domain: gexiro-content-protection
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('CONTENT_GUARDIAN_VERSION')) {
-    define('CONTENT_GUARDIAN_VERSION', '3.3.7');
+    define('CONTENT_GUARDIAN_VERSION', '3.3.8');
 }
 if (!defined('CONTENT_GUARDIAN_PLUGIN_URL')) {
     define('CONTENT_GUARDIAN_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -213,7 +213,7 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
             );
             $upgrade_link = sprintf(
                 '<a href="%s" target="_blank" rel="noopener" style="color:#059669;font-weight:600;">%s</a>',
-                esc_url(CONTENT_GUARDIAN_PRO_UPGRADE_URL . '?utm_source=wp-plugin&utm_medium=plugins-row&utm_campaign=v337#pricing'),
+                esc_url(CONTENT_GUARDIAN_PRO_UPGRADE_URL . '?utm_source=wp-plugin&utm_medium=plugins-row&utm_campaign=v338#pricing'),
                 esc_html__('Get Pro (-25% LAUNCH25)', 'gexiro-content-protection')
             );
             array_unshift($links, $settings_link, $upgrade_link);
@@ -249,19 +249,29 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
         }
 
         public function observe_passive_ai_crawler(): void {
-            if (is_admin() || (defined('REST_REQUEST') && REST_REQUEST)) {
+            if (is_admin() || is_404() || (defined('REST_REQUEST') && REST_REQUEST)) {
                 return;
             }
             if (function_exists('is_user_logged_in') && is_user_logged_in()) {
                 return;
             }
             $ua = isset($_SERVER['HTTP_USER_AGENT']) ? sanitize_text_field(wp_unslash((string) $_SERVER['HTTP_USER_AGENT'])) : '';
-            if ($ua !== '' && preg_match('/(gptbot|claudebot|anthropic-ai|ccbot|bytespider|perplexitybot|google-extended|applebot-extended|python-requests|scrapy|go-http-client|headlesschrome|curl\/|wget\/)/i', $ua)) {
+            if ($ua === '') {
+                return;
+            }
+            if (preg_match('/(gptbot|oai-searchbot|claudebot|anthropic-ai|ccbot|bytespider|perplexitybot|google-extended|applebot-extended|applebot|amazonbot|meta-externalagent|cohere-ai|youbot|diffbot)/i', $ua)) {
                 if (!get_transient('cg_free_ai_probe_lock')) {
                     set_transient('cg_free_ai_probe_lock', 1, 10);
                     $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI'])) : '/';
                     $stats = $this->statistics_manager ?: new Content_Guardian_Free_Statistics_Manager();
                     $stats->record_passive_probe('ai_bot_probe', $uri);
+                }
+            } elseif (preg_match('/(python-requests|scrapy|go-http-client|headlesschrome|curl\/|wget\/)/i', $ua)) {
+                if (!get_transient('cg_free_cli_probe_lock')) {
+                    set_transient('cg_free_cli_probe_lock', 1, 10);
+                    $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI'])) : '/';
+                    $stats = $this->statistics_manager ?: new Content_Guardian_Free_Statistics_Manager();
+                    $stats->record_passive_probe('cli_scraper_probe', $uri);
                 }
             }
         }
@@ -306,18 +316,22 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
             $post_counts = wp_count_posts('post');
             $posts_pub = isset($post_counts->publish) ? (int) $post_counts->publish : 0;
             $audit_url = admin_url('admin.php?page=content-guardian-dashboard');
-            $pro_url = CONTENT_GUARDIAN_PRO_UPGRADE_URL . '?utm_source=wp-plugin&utm_medium=activation-notice&utm_campaign=v337#pricing';
+            $pro_url = CONTENT_GUARDIAN_PRO_UPGRADE_URL . '?utm_source=wp-plugin&utm_medium=activation-notice&utm_campaign=v338#pricing';
             $dismiss_url = wp_nonce_url(add_query_arg('cg_dismiss_audit_notice', '1'), 'cg_dismiss_audit_notice');
             ?>
             <div class="notice notice-warning">
                 <p>
                     <strong><?php esc_html_e('Gexiro Content Protection (Browser Copy-Lock Active):', 'gexiro-content-protection'); ?></strong>
                     <?php
-                    printf(
-                        /* translators: %d: number of published posts exposed via REST API */
-                        esc_html__('Right-click and copy shortcuts are shielded for browsers, while %d published posts remain readable in full HTML at /wp-json/wp/v2/posts to automated scrapers and AI crawlers.', 'gexiro-content-protection'),
-                        (int) $posts_pub
-                    );
+                    if ($posts_pub > 0) {
+                        printf(
+                            /* translators: %d: number of published posts exposed via REST API */
+                            esc_html__('Right-click and copy shortcuts are shielded for browsers, while %d published posts remain readable in full HTML at /wp-json/wp/v2/posts to automated scrapers and AI crawlers.', 'gexiro-content-protection'),
+                            (int) $posts_pub
+                        );
+                    } else {
+                        esc_html_e('Right-click and copy shortcuts are shielded for browsers. Open the Site Exposure Audit or enable opt-in TDM-Reservation and AI crawler rules in Protection Settings.', 'gexiro-content-protection');
+                    }
                     ?>
                 </p>
                 <p>
@@ -353,10 +367,10 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
             <div class="notice notice-info">
                 <p>
                     <strong><?php esc_html_e('Enjoying Content Guardian (Gexiro Content Protection)?', 'gexiro-content-protection'); ?></strong>
-                    <?php esc_html_e('If the local copy shield and Site Exposure Audit are helping protect your WordPress or WooCommerce site, a quick 5-star review on WordPress.org helps independent security development thrive.', 'gexiro-content-protection'); ?>
+                    <?php esc_html_e('If the local copy shield and Site Exposure Audit are helping protect your WordPress or WooCommerce site, a quick review on WordPress.org helps independent security development continue.', 'gexiro-content-protection'); ?>
                 </p>
                 <p>
-                    <a href="<?php echo esc_url($review_url); ?>" target="_blank" rel="noopener" class="button button-primary"><?php esc_html_e('Leave a 5-Star Review on WordPress.org', 'gexiro-content-protection'); ?></a>
+                    <a href="<?php echo esc_url($review_url); ?>" target="_blank" rel="noopener" class="button button-primary"><?php esc_html_e('Leave a Review on WordPress.org', 'gexiro-content-protection'); ?></a>
                     <a href="<?php echo esc_url($dismiss_url); ?>" class="button button-secondary" style="margin-left:8px;"><?php esc_html_e('Already reviewed / Dismiss', 'gexiro-content-protection'); ?></a>
                 </p>
             </div>
@@ -371,7 +385,7 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
             $admin_page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
             if ($admin_page !== '' && strpos($admin_page, 'content-guardian') === 0) {
                 $allowed_locales = ['auto', 'en_US', 'de_DE', 'es_ES', 'fr_FR', 'it_IT', 'ja', 'nl_NL', 'pl_PL', 'pt_BR'];
-                $plugin_language = (string) get_option('content_guardian_interface_language', 'en_US');
+                $plugin_language = (string) get_option('content_guardian_interface_language', 'auto');
                 if ($plugin_language !== 'auto' && in_array($plugin_language, $allowed_locales, true)) {
                     return $plugin_language;
                 }
@@ -425,7 +439,9 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
                 'content_guardian_admin_bypass' => 1,
                 'content_guardian_show_alerts' => 0,
                 'content_guardian_delete_data_on_uninstall' => 0,
-                'content_guardian_interface_language' => 'en_US',
+                'content_guardian_tdm_reservation_header' => 0,
+                'content_guardian_block_ai_bots_robots' => 0,
+                'content_guardian_interface_language' => 'auto',
                 'content_guardian_custom_message' => 'Content is protected!',
                 'content_guardian_disable_right_click' => 1,
                 'content_guardian_disable_text_selection' => 1,

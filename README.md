@@ -1,6 +1,7 @@
 # Content Guardian — WordPress & WooCommerce Anti-Scraping Suite + Exposure CLI
 
 <p>
+  <a href="https://github.com/gexiro-global/content-guardian-wp/releases/tag/v3.3.8"><img src="https://img.shields.io/badge/GitHub_Release-v3.3.8-10B981?style=flat-square&logo=github&logoColor=white" alt="GitHub Release v3.3.8"></a>
   <a href="https://wordpress.org/plugins/gexiro-content-protection/"><img src="https://img.shields.io/badge/WordPress.org-v3.3.7-21759B?style=flat-square&logo=wordpress&logoColor=white" alt="WordPress.org v3.3.7"></a>
   <img src="https://img.shields.io/badge/PHP-7.4%20--%208.4-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP 7.4 - 8.4">
   <img src="https://img.shields.io/badge/License-GPL--2.0--or--later-10B981?style=flat-square" alt="GPL-2.0-or-later">
@@ -41,11 +42,11 @@ Exit codes: `0` = low exposure, `2` = open scraping surfaces detected, `1` = inp
 
 ---
 
-## WordPress Plugin Installation (`v3.3.7`)
+## WordPress Plugin Installation (`v3.3.8`)
 
 Recommended (includes compiled `.mo` translation binaries for DE, PL, ES, FR, IT, JA, NL, PT-BR):
 
-1. In WordPress Admin go to **Plugins -> Add New**, search **Gexiro Content Protection** ([WordPress.org Directory](https://wordpress.org/plugins/gexiro-content-protection/)), or download the official build: [content-guardian-free-latest.zip](https://gexiro.com/content-guardian/content-guardian-free-latest.zip?v=3.3.7).
+1. Download the `v3.3.8` release build from [GitHub Releases (`v3.3.8`)](https://github.com/gexiro-global/content-guardian-wp/releases/tag/v3.3.8) or [content-guardian-free-latest.zip](https://gexiro.com/content-guardian/content-guardian-free-latest.zip?v=3.3.8) (also available via **Plugins -> Add New** -> [WordPress.org Directory](https://wordpress.org/plugins/gexiro-content-protection/)).
 2. Activate and open **Gexiro Content Protection -> Dashboard** to view your zero-external-request **Site Exposure Self-Audit**.
 
 *(The `plugin/` folder in this repository mirrors the exact PHP/CSS/JS/PO `GPL-2.0-or-later` source released on WordPress.org SVN; compiled binary `.mo` catalogs are excluded from git text history and distributed in the WordPress.org ZIP.)*
@@ -69,7 +70,7 @@ Recommended (includes compiled `.mo` translation binaries for DE, PL, ES, FR, IT
 | Right-click, selection & clipboard shield (form/checkout-safe) | Included | Included + Anti-clone DOM shield |
 | Zero-external-request local REST / Woo / RSS Exposure Self-Audit | Diagnostic & passive probe counter | Full automated endpoint filtering |
 | Anonymous `/wp-json/wp/v2/posts` & WooCommerce excerpt truncation | Audit only | Automatic (keeps Gutenberg & Checkout intact) |
-| W3C `TDM-Reservation: 1` & `X-Robots-Tag: noai, noimageai` | — | Automatic HTTP & `/.well-known/tdmrep.json` |
+| W3C `TDM-Reservation: 1` & AI crawler controls | Opt-in `TDM-Reservation: 1` header & virtual `robots.txt` rules for top 6 AI training bots | Automatic HTTP + `X-Robots-Tag: noai, noimageai` + `/.well-known/tdmrep.json` + rate-limiting |
 | Invisible Unicode provenance watermark & leak decoder | — | Included + scraper IP rate-limiting |
 
 Upgrade & Live WP-Admin Sandbox: [gexiro.com/en/products/content-guardian-pro](https://gexiro.com/en/products/content-guardian-pro) (code **`LAUNCH25`** takes 25% off first year, `14-day` money-back guarantee).

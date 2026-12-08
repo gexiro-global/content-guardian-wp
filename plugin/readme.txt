@@ -2,9 +2,9 @@
 Contributors: gexiro
 Tags: ai-crawlers, anti-scraping, woocommerce, rest-api, copy-protection
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.1.5
 Requires PHP: 7.4
-Stable tag: 3.3.7
+Stable tag: 3.3.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,8 +22,9 @@ Stop casual copy-paste & image theft, keep WooCommerce checkout open, and audit 
 * **Image Drag & Save Shield:** Prevents visitors from dragging images and SVG illustrations directly out of the browser window.
 * **Privacy-First Local Statistics:** Logs blocked protection events locally in WordPress with automatic IP anonymization (`wp_privacy_anonymize_ip`) and automatic 90-day retention pruning.
 * **Administrator Bypass & Clean Uninstall:** Allows logged-in administrators to inspect and copy content normally, yields cleanly if Content Guardian Pro is activated, and provides an opt-in clean-uninstall toggle.
-* **Local REST API, RSS & AI Crawler Exposure Audit:** Inspects whether your `/wp-json/wp/v2/posts` and `/feed/` endpoints expose full post HTML locally and logs passive `GPTBot`, `ClaudeBot`, `Bytespider`, and unauthenticated REST probes in your dashboard (zero external requests).
-* **Broad PHP 7.4–8.4 Compatibility:** Tested and supported across WordPress 6.2 through 7.1 on PHP 7.4, 8.0, 8.1, 8.2, 8.3, and 8.4.
+* **Opt-In W3C `TDM-Reservation: 1` & AI Bot `robots.txt` Controls:** Optionally emit the `TDM-Reservation: 1` HTTP header (EU AI Act Art. 53 / DSM Art. 4 signal) and virtual `/robots.txt` disallow rules for top AI training crawlers (`GPTBot`, `ClaudeBot`, `Google-Extended`, `CCBot`, `Bytespider`, `PerplexityBot`) while keeping Google Search and Bing indexing allowed.
+* **Local REST API, RSS & AI Crawler Exposure Audit:** Inspects whether your `/wp-json/wp/v2/posts` and `/feed/` endpoints expose full post HTML locally and separately logs passive AI crawlers (`GPTBot`, `ClaudeBot`, `Amazonbot`, `Meta-ExternalAgent`, `OAI-SearchBot`, `Applebot`, etc.), CLI scrapers (`curl`, `python-requests`), and unauthenticated REST probes in your dashboard (zero external requests).
+* **Broad PHP 7.4–8.4 Compatibility:** Tested and supported across WordPress 6.2 through 7.1.5 on PHP 7.4, 8.0, 8.1, 8.2, 8.3, and 8.4.
 
 = Engineering Architecture (Included in Free) =
 
@@ -45,8 +46,9 @@ For digital publishers, media newsrooms, and WordPress agencies requiring automa
 * **Protected Content Vault (`[guardian_vault]`) & Visual Image Shield:** Wraps premium research paragraphs inside an isolated reader container and protects original high-resolution photographs and illustrations against bulk extraction.
 * **Automated Scraper Rate-Limiting & Self-Service License Management:** Automatically throttles high-velocity automated harvesting bots and includes self-service domain seat transfers and one-click WordPress updates.
 
-= Documentation & Hardening Guides =
+= Documentation, Open-Source CLI & Hardening Guides =
 
+* [Open-Source WordPress Exposure Audit CLI (GitHub)](https://github.com/gexiro-global/content-guardian-wp) — Zero-dependency Python 3 audit tool to inspect REST API, Store API, RSS, and AI bot signals locally.
 * [WordPress & WooCommerce Anti-Scraping Hardening Guides](https://gexiro.com/en/guides) — Technical guides for securing `/wp-json/wp/v2/posts`, WooCommerce Store API endpoints, full-text RSS `<content:encoded>` feeds, and W3C `TDM-Reservation` AI crawler policies.
 * [Free WordPress & WooCommerce Exposure Check](https://gexiro.com/en/tools/wordpress-exposure-check) — Read-only external check for `/wp-json/wp/v2/posts`, Store API, RSS, and `robots.txt` scraping exposure.
 * [Free WooCommerce Catalog Scraping Check](https://gexiro.com/en/tools/woocommerce-scraping-check) — Inspect public `/wp-json/wc/store/v1/products` catalog exposure without touching checkout.
@@ -63,7 +65,7 @@ For digital publishers, media newsrooms, and WordPress agencies requiring automa
 
 = Will Gexiro Content Protection break comment forms, WooCommerce checkout, or search inputs? =
 
-No. Gexiro Content Protection explicitly excludes `<input>`, `<textarea>`, and `contenteditable="true"` elements from text-selection and keyboard blocking so visitors can type, paste, and submit forms normally.
+No. Gexiro Content Protection explicitly excludes `<input>`, `<textarea>`, `<select>`, and `contenteditable="true"` elements (and their descendants) from right-click, text-selection, and keyboard blocking so visitors can type, paste, select dropdowns, and submit forms normally.
 
 = How does Gexiro Content Protection minimize frontend performance impact? =
 
@@ -86,6 +88,12 @@ Simply upload and activate **Content Guardian Pro** via **Plugins -> Add New -> 
 5. Form-Safe Frontend Protection — Protected WordPress article shielding body copy while keeping reader comment and search inputs interactive.
 
 == Changelog ==
+
+= 3.3.8 =
+* Added opt-in W3C `TDM-Reservation: 1` frontend HTTP header toggle and opt-in virtual `/robots.txt` rules for top 6 AI training crawlers (keeping Google Search and Bing untouched).
+* Improved form usability: preserved `<select>` inputs, descendants inside `contenteditable="true"`, and right-click context menus inside editable fields.
+* Separated Active Browser Blocks from passive AI/REST/CLI probes in statistics (`created_at` synced with WordPress site time, added `is_404()` guard, split `cli_scraper_probe` from `ai_bot_probe`, added `Amazonbot`, `Meta-ExternalAgent`, `OAI-SearchBot`, `Applebot`, `Cohere-ai`, `YouBot`, `Diffbot`).
+* Changed default admin locale override from `en_US` to `auto` so WP Admin uses your WordPress site language, updated neutral WordPress.org review text, handled zero-post sites cleanly, and expanded `uninstall.php` cleanup.
 
 = 3.3.7 =
 * Added direct external WordPress & WooCommerce exposure check link inside the Dashboard Site Exposure Self-Audit card.
@@ -126,6 +134,9 @@ Simply upload and activate **Content Guardian Pro** via **Plugins -> Add New -> 
 * Added WordPress 6.2+ `%i` prepared SQL table identifier support and opt-in Clean Uninstall handler (`uninstall.php`).
 
 == Upgrade Notice ==
+
+= 3.3.8 =
+Adds opt-in W3C TDM-Reservation header and AI crawler robots.txt toggles, form-safe right-click/select handling, cleaner active vs passive statistics separation, and WordPress 7.1.5 compatibility.
 
 = 3.3.7 =
 Adds external WordPress/WooCommerce/AI exposure checker links inside Site Exposure Self-Audit, clean admin-scoped review prompt with opt-in uninstall cleanup, and updated hardening guides.
