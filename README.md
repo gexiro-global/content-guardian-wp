@@ -12,8 +12,36 @@
 1. `/wp-json/wp/v2/posts` (unauthenticated full-article JSON responses)
 2. `/wp-json/wc/store/v1/products` (public WooCommerce product catalog, descriptions, pricing & gallery URLs)
 3. `/feed/` (full-HTML `<content:encoded>` syndication feeds)
-4. `/robots.txt` & `TDM-Reservation: 1` (`GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended`, `Bytespider`)
+4. `/robots.txt` & `TDM-Reservation: 1` (`GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended`, `Bytespider`, `PerplexityBot`)
 
+
+---
+
+## Empirical Baseline (December 2026, 79 Verified WooCommerce Stores)
+
+Passive read-only HTTP GET audit conducted `2026-12-11` across `79` live retail WooCommerce storefronts (`300` candidates probed across UK, US, DACH, and EU; `54,001` combined exposed catalog records):
+
+| Exposure Metric (Read-Only HTTP GET) | Observed Result |
+| :--- | :--- |
+| Unauthenticated `/wp-json/wc/store/v1/products` returns HTTP `200` | `100.0%` (`79 / 79` stores) |
+| Products exposed per store (median / mean / max) | `122` median / `683.6` mean / `8,782` max |
+| Catalog prices exposed anonymously | `100.0%` (`79 / 79`) |
+| Catalog prices and gallery image URLs exposed | `88.6%` (`70 / 79`) |
+| Full `<content:encoded>` HTML articles on `/feed/` | `57.0%` (`45 / 79`) |
+| Missing W3C `TDM-Reservation: 1` opt-out header | `100.0%` (`79 / 79`) |
+| All 6 AI training bots unblocked in `/robots.txt` | `88.6%` (`70 / 79`; `PerplexityBot` `100.0%`) |
+
+*(WooCommerce includes a native `woocommerce_store_api_rate_limit_options` filter hook, but leaves it disabled by default. All merchant identities are excluded from public telemetry.)*
+
+---
+
+## Honest Threat Model: Browser JS vs. WordPress PHP vs. Cloudflare Edge
+
+No single layer stops every scraper. An accurate operational boundary:
+
+1. **Edge WAF / CDN (e.g., Cloudflare Free, Bot Fight, AI Labyrinth):** Stops volumetric datacenter bursts and known bot networks at the edge before PHP runs. Does not selectively filter WooCommerce Store API product payloads, truncate WordPress `/feed/` full HTML, safeguard Checkout Blocks `Ctrl+V`, or embed provenance watermarks in copy without custom rules.
+2. **WordPress PHP Layer (`gexiro-content-protection` Free & Pro):** Free (`v3.3.8`, WordPress `7.2` tested) audits local exposure, sets opt-in `TDM-Reservation: 1` headers + 6-bot AI `robots.txt` rules, and keeps `<input>` / `<textarea>` / `<select>` / WooCommerce Checkout interactive. Pro enforces authenticated-only full REST/RSS/Store API payloads, scraper throttling, and invisible zero-width Unicode watermarking. It complements rather than replaces an edge CDN for massive network DDoS.
+3. **Browser JS / CSS Copy Locks Alone:** Useful friction against casual human copy-paste only; automated `curl`, Python, and LLM crawlers bypass browser DOM scripts completely unless server API and crawler controls are paired underneath.
 ---
 
 ## Free Online Exposure Scanners (No Installation Required)

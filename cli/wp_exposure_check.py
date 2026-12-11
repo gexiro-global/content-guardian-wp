@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 
 MAX_BYTES = 98304
-AI_BOTS = ("GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "Bytespider")
+AI_BOTS = ("GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "Bytespider", "PerplexityBot")
 UA = "ContentGuardian-CLI/1.0 (+https://gexiro.com/en/tools/wordpress-exposure-check)"
 
 
