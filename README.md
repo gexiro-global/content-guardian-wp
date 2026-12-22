@@ -1,4 +1,4 @@
-# Content Guardian — WordPress & WooCommerce Anti-Scraping Suite + Exposure CLI
+# Content Guardian - WordPress & WooCommerce Anti-Scraping Suite + Exposure CLI
 
 <p>
   <a href="https://github.com/gexiro-global/content-guardian-wp/releases/tag/v3.3.8"><img src="https://img.shields.io/badge/GitHub_Release-v3.3.8-10B981?style=flat-square&logo=github&logoColor=white" alt="GitHub Release v3.3.8"></a>
@@ -64,6 +64,7 @@ Requires only Python 3.8+ standard library (zero `pip` packages):
 ```bash
 python3 cli/wp_exposure_check.py https://your-wordpress-site.com
 python3 cli/wp_exposure_check.py https://your-woocommerce-store.com --json
+python3 cli/wp_exposure_check.py http://127.0.0.1:8080 --allow-private
 ```
 
 Exit codes: `0` = low exposure, `2` = open scraping surfaces detected, `1` = input/network error.
@@ -99,7 +100,7 @@ Recommended (includes compiled `.mo` translation binaries for DE, PL, ES, FR, IT
 | Zero-external-request local REST / Woo / RSS Exposure Self-Audit | Diagnostic & passive probe counter | Full automated endpoint filtering |
 | Anonymous `/wp-json/wp/v2/posts` & WooCommerce excerpt truncation | Audit only | Automatic (keeps Gutenberg & Checkout intact) |
 | W3C `TDM-Reservation: 1` & AI crawler controls | Opt-in `TDM-Reservation: 1` header & virtual `robots.txt` rules for top 6 AI training bots | Automatic HTTP + `X-Robots-Tag: noai, noimageai` + `/.well-known/tdmrep.json` + rate-limiting |
-| Invisible Unicode provenance watermark & leak decoder | — | Included + scraper IP rate-limiting |
+| Invisible Unicode provenance watermark & leak decoder | - | Included + scraper IP rate-limiting |
 
 Upgrade & Live WP-Admin Sandbox: [gexiro.com/en/products/content-guardian-pro](https://gexiro.com/en/products/content-guardian-pro) (code **`LAUNCH25`** takes 25% off first year, `14-day` money-back guarantee).
 
