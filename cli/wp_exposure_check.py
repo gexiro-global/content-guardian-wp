@@ -23,6 +23,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import Optional
 
 MAX_BYTES = 98304
 MAX_REDIRECTS = 5
@@ -49,7 +50,12 @@ def _is_restricted_ip(addr) -> bool:
     )
 
 
-def validate_url(url: str, *, allow_private: bool = False) -> str:
+def validate_url(
+    url: str,
+    *,
+    allow_private: bool = False,
+    allowed_private_host: Optional[str] = None,
+) -> str:
     parsed = urllib.parse.urlsplit(url)
     scheme = parsed.scheme.lower()
     if scheme not in ("http", "https"):
@@ -61,7 +67,11 @@ def validate_url(url: str, *, allow_private: bool = False) -> str:
         raise ValueError(f"Invalid URL: {url}")
     port = parsed.port
 
-    if not allow_private:
+    private_ok = allow_private and (
+        allowed_private_host is None or hostname.lower() == allowed_private_host.lower()
+    )
+
+    if not private_ok:
         host_clean = hostname.split("%", 1)[0]
         try:
             literal_ip = ipaddress.ip_address(host_clean)
@@ -75,7 +85,7 @@ def validate_url(url: str, *, allow_private: bool = False) -> str:
             lookup_port = port or (443 if scheme == "https" else 80)
             try:
                 infos = socket.getaddrinfo(hostname, lookup_port, type=socket.SOCK_STREAM)
-            except socket.gaierror as exc:
+            except (socket.gaierror, UnicodeError) as exc:
                 raise ValueError(f"Could not resolve host '{hostname}': {exc}") from exc
             if not infos:
                 raise ValueError(f"Host '{hostname}' resolved to no addresses.")
@@ -91,14 +101,24 @@ def validate_url(url: str, *, allow_private: bool = False) -> str:
 
 
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    def __init__(self, *, allow_private: bool = False) -> None:
+    def __init__(
+        self,
+        *,
+        allow_private: bool = False,
+        allowed_private_host: Optional[str] = None,
+    ) -> None:
         super().__init__()
         self.allow_private = allow_private
+        self.allowed_private_host = allowed_private_host
         self.redirect_count = 0
 
     def _validate_redirect(self, fp, newurl: str) -> None:
         try:
-            validate_url(newurl, allow_private=self.allow_private)
+            validate_url(
+                newurl,
+                allow_private=self.allow_private,
+                allowed_private_host=self.allowed_private_host,
+            )
         except ValueError as exc:
             if fp is not None:
                 fp.close()
@@ -143,10 +163,29 @@ def normalize_origin(raw: str) -> str:
     return f"{parsed.scheme.lower()}://{parsed.netloc}"
 
 
-def fetch(url: str, timeout: float = 6.0, *, allow_private: bool = False):
-    validated = validate_url(url, allow_private=allow_private)
+def fetch(
+    url: str,
+    timeout: float = 6.0,
+    *,
+    allow_private: bool = False,
+    allowed_private_host: Optional[str] = None,
+):
+    validated = validate_url(
+        url,
+        allow_private=allow_private,
+        allowed_private_host=allowed_private_host,
+    )
+    effective_scope = allowed_private_host
+    if allow_private and effective_scope is None:
+        effective_scope = urllib.parse.urlsplit(validated).hostname
     req = urllib.request.Request(validated, method="GET", headers={"User-Agent": UA})
-    opener = urllib.request.build_opener(_SafeRedirectHandler(allow_private=allow_private))
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        _SafeRedirectHandler(
+            allow_private=allow_private,
+            allowed_private_host=effective_scope,
+        ),
+    )
     try:
         with opener.open(req, timeout=timeout) as resp:
             body = resp.read(MAX_BYTES).decode("utf-8", errors="replace")
@@ -184,13 +223,21 @@ def parse_ai_robots(robots_txt: str):
 
 def audit_site(target: str, *, allow_private: bool = False) -> dict:
     origin = normalize_origin(target)
-    validate_url(origin, allow_private=allow_private)
+    allowed_private_host = (
+        urllib.parse.urlsplit(origin).hostname if allow_private else None
+    )
+    validate_url(
+        origin,
+        allow_private=allow_private,
+        allowed_private_host=allowed_private_host,
+    )
     exposed_surfaces = 0
 
     # 1. WordPress REST API posts
     status, headers, body = fetch(
         f"{origin}/wp-json/wp/v2/posts?per_page=3",
         allow_private=allow_private,
+        allowed_private_host=allowed_private_host,
     )
     rest = {
         "status": "NOT_DETECTED",
@@ -230,6 +277,7 @@ def audit_site(target: str, *, allow_private: bool = False) -> dict:
     w_status, w_headers, w_body = fetch(
         f"{origin}/wp-json/wc/store/v1/products?per_page=3",
         allow_private=allow_private,
+        allowed_private_host=allowed_private_host,
     )
     woo = {"status": "NOT_DETECTED", "http_status": w_status, "total_products": None}
     if w_status == 200 and w_body.lstrip().startswith("["):
@@ -248,7 +296,11 @@ def audit_site(target: str, *, allow_private: bool = False) -> dict:
         woo["status"] = "PROTECTED"
 
     # 3. RSS Feed + TDM Header
-    f_status, f_headers, f_body = fetch(f"{origin}/feed/", allow_private=allow_private)
+    f_status, f_headers, f_body = fetch(
+        f"{origin}/feed/",
+        allow_private=allow_private,
+        allowed_private_host=allowed_private_host,
+    )
     tdm_present = headers.get("tdm-reservation") == "1" or f_headers.get("tdm-reservation") == "1"
     rss = {"status": "NOT_DETECTED", "http_status": f_status}
     if f_status == 200 and ("<rss" in f_body or "<feed" in f_body):
@@ -260,7 +312,11 @@ def audit_site(target: str, *, allow_private: bool = False) -> dict:
         rss["status"] = "PROTECTED"
 
     # 4. robots.txt AI Crawlers
-    r_status, _, r_body = fetch(f"{origin}/robots.txt", allow_private=allow_private)
+    r_status, _, r_body = fetch(
+        f"{origin}/robots.txt",
+        allow_private=allow_private,
+        allowed_private_host=allowed_private_host,
+    )
     robots_found = r_status == 200 and (
         "user-agent" in r_body.lower() or "sitemap" in r_body.lower()
     )

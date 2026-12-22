@@ -23,6 +23,18 @@ class _FakeWordPressHandler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             return
 
+        if self.path.startswith("/redir-imds"):
+            self.send_response(302)
+            self.send_header("Location", "http://169.254.169.254/latest/meta-data/")
+            self.end_headers()
+            return
+
+        if self.path.startswith("/redir-same"):
+            self.send_response(302)
+            self.send_header("Location", "/robots.txt")
+            self.end_headers()
+            return
+
         if self.path.startswith("/redir-loop/"):
             step = int(self.path.rsplit("/", 1)[-1])
             self.send_response(302)
@@ -184,6 +196,27 @@ def test_fetch_blocks_file_redirect_and_excessive_hops(fake_server):
 
     with pytest.raises(urllib.error.URLError, match="Too many redirects"):
         cli.fetch(f"{base}/redir-loop/0", allow_private=True)
+
+    with pytest.raises(urllib.error.URLError, match="non-public"):
+        cli.fetch(f"{base}/redir-imds", allow_private=True)
+
+    status, _, body = cli.fetch(f"{base}/redir-same", allow_private=True)
+    assert status == 200
+    assert "user-agent" in body.lower()
+
+
+def test_fetch_ignores_ambient_proxy_and_rejects_malformed_idna(fake_server, monkeypatch):
+    server, handler = fake_server
+    handler.mode = "exposed"
+    base = f"http://127.0.0.1:{server.server_port}"
+
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")
+    monkeypatch.setenv("http_proxy", "http://127.0.0.1:9")
+    status, _, _ = cli.fetch(f"{base}/robots.txt", allow_private=True)
+    assert status == 200
+
+    with pytest.raises(ValueError, match="Could not resolve host"):
+        cli.validate_url(f"https://{'a' * 70}.example/")
 
 
 def test_cli_blocks_loopback_without_flag_and_audits_synthetic_sites(
