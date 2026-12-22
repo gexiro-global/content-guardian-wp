@@ -11,4 +11,4 @@ This page is an evidence index, not a certification. Automated checks, badges, a
 - CodeQL (Python), dependency review, Dependabot, OpenSSF Scorecard, Dependabot alerts, Secret Protection, and Push protection are configured.
 - Third-party actions are pinned to immutable commit SHAs with version comments.
 
-Live automated OpenSSF Scorecard results for `main` are published on the [official Scorecard viewer](https://scorecard.dev/viewer/?uri=github.com/gexiro-global/content-guardian-wp). No OpenSSF Best Practices or SLSA level claim is made without separate completion and verification.
+Live automated OpenSSF Scorecard results for `main` are published on the [official Scorecard viewer](https://scorecard.dev/viewer/?uri=github.com/gexiro-global/content-guardian-wp). OpenSSF Best Practices Passing status is recorded at [project #18533](https://www.bestpractices.dev/projects/18533). No SLSA level claim is made without separate completion and verification.
