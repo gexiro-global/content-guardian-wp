@@ -1,0 +1,58 @@
+header:
+  schema-version: 2.2.0
+  last-updated: '2026-12-22'
+  last-reviewed: '2026-12-22'
+  url: https://raw.githubusercontent.com/gexiro-global/content-guardian-wp/main/security-insights.yml
+  comment: This single-repository file reports current practices and makes no certification claim.
+project:
+  name: content-guardian-wp
+  homepage: https://github.com/gexiro-global/content-guardian-wp
+  administrators:
+    - name: dzeusking-dev
+      affiliation: Gexiro Global Enterprises Ltd.
+      social: https://github.com/dzeusking-dev
+      primary: true
+  documentation:
+    quickstart-guide: https://github.com/gexiro-global/content-guardian-wp#readme
+    detailed-guide: https://github.com/gexiro-global/content-guardian-wp/blob/main/THREAT_MODEL.md
+    code-of-conduct: https://github.com/gexiro-global/content-guardian-wp/blob/main/CODE_OF_CONDUCT.md
+    support-policy: https://github.com/gexiro-global/content-guardian-wp/blob/main/SUPPORT.md
+  repositories:
+    - name: content-guardian-wp
+      url: https://github.com/gexiro-global/content-guardian-wp
+      comment: Canonical source and WordPress.org SVN parity repository.
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://github.com/gexiro-global/content-guardian-wp/blob/main/SECURITY.md
+repository:
+  url: https://github.com/gexiro-global/content-guardian-wp
+  status: active
+  accepts-change-request: true
+  accepts-automated-change-request: true
+  no-third-party-packages: true
+  core-team:
+    - name: dzeusking-dev
+      affiliation: Gexiro Global Enterprises Ltd.
+      social: https://github.com/dzeusking-dev
+      primary: true
+  documentation:
+    contributing-guide: https://github.com/gexiro-global/content-guardian-wp/blob/main/CONTRIBUTING.md
+    review-policy: https://github.com/gexiro-global/content-guardian-wp/blob/main/GOVERNANCE.md
+    security-policy: https://github.com/gexiro-global/content-guardian-wp/blob/main/SECURITY.md
+    governance: https://github.com/gexiro-global/content-guardian-wp/blob/main/GOVERNANCE.md
+    dependency-management-policy: https://github.com/gexiro-global/content-guardian-wp/blob/main/docs/SECURITY-TRUST.md
+  license:
+    url: https://github.com/gexiro-global/content-guardian-wp/blob/main/LICENSE
+    expression: GPL-2.0-or-later
+  release:
+    automated-pipeline: false
+    distribution-points:
+      - uri: https://wordpress.org/plugins/gexiro-content-protection/
+        comment: WordPress.org Plugin Directory release (plugin/ directory parity at v3.3.8).
+      - uri: https://github.com/gexiro-global/content-guardian-wp/releases
+        comment: GitHub release archive.
+  security:
+    assessments:
+      self:
+        comment: Maintainer self-assessment only; no independent audit is claimed.
