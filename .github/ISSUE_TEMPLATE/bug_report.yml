@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a reproducible bug in content-guardian-wp (do not use for security vulnerabilities).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: checkboxes
+    id: authorization
+    attributes:
+      label: Authorization
+      options:
+        - label: I confirm this concerns my own or an authorized instance.
+          required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Concise description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: v3.3.8
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: Use synthetic or redacted details only.
+    validations:
+      required: true
