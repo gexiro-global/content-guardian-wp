@@ -1,11 +1,16 @@
 # Content Guardian - WordPress & WooCommerce Anti-Scraping Suite + Exposure CLI
 
 <p>
+  <a href="https://github.com/gexiro-global/content-guardian-wp/actions/workflows/ci.yml"><img src="https://github.com/gexiro-global/content-guardian-wp/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/gexiro-global/content-guardian-wp/actions/workflows/codeql.yml"><img src="https://github.com/gexiro-global/content-guardian-wp/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/gexiro-global/content-guardian-wp"><img src="https://api.scorecard.dev/projects/github.com/gexiro-global/content-guardian-wp/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://github.com/gexiro-global/content-guardian-wp/releases/tag/v3.3.8"><img src="https://img.shields.io/badge/GitHub_Release-v3.3.8-10B981?style=flat-square&logo=github&logoColor=white" alt="GitHub Release v3.3.8"></a>
   <a href="https://wordpress.org/plugins/gexiro-content-protection/"><img src="https://img.shields.io/badge/WordPress.org-v3.3.8-21759B?style=flat-square&logo=wordpress&logoColor=white" alt="WordPress.org v3.3.8"></a>
   <img src="https://img.shields.io/badge/PHP-7.4%20--%208.4-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP 7.4 - 8.4">
   <img src="https://img.shields.io/badge/License-GPL--2.0--or--later-10B981?style=flat-square" alt="GPL-2.0-or-later">
 </p>
+
+[Security and trust evidence](docs/SECURITY-TRUST.md) documents the project's policies and automated checks. No certification or badge level is claimed.
 
 **Content Guardian** (`gexiro-content-protection`) is a lightweight, zero-external-request WordPress & WooCommerce content protection plugin (`GPL-2.0-or-later`), paired here with a **zero-dependency Python 3 read-only CLI auditor** (`cli/wp_exposure_check.py`) to inspect public scraping leaks across:
 
