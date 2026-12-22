@@ -41,7 +41,6 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
             $rest_sample_url = function_exists('rest_url') ? rest_url('wp/v2/posts?per_page=3') : home_url('/wp-json/wp/v2/posts?per_page=3');
             $audit_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=exposure-audit&utm_campaign=v338#pricing';
             $banner_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=dashboard-banner&utm_campaign=v338#pricing';
-            $eco_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=ecosystem-box&utm_campaign=v338#ecosystem';
             ?>
             <div class="wrap">
                 <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #f8fafc; padding: 22px 24px; margin: 0 -20px 20px -20px; border-radius: 8px; border-bottom: 3px solid #10b981;">
@@ -263,25 +262,6 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                             <div style="text-align: center; padding: 15px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px;">
                                 <div style="font-size: 24px; font-weight: 700; color: #dc2626;"><?php echo esc_html(number_format_i18n($data['automated_probes_total'] ?? 0)); ?></div>
                                 <div style="font-size: 12px; color: #991b1b;"><?php esc_html_e('AI, CLI & REST Probes', 'gexiro-content-protection'); ?></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="postbox">
-                    <h3 class="hndle"><?php esc_html_e('Extend Your Security Visibility — Gexiro Ecosystem', 'gexiro-content-protection'); ?></h3>
-                    <div class="inside">
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
-                            <p style="margin: 0; color: #475569; font-size: 13px; max-width: 780px;">
-                                <?php esc_html_e('Gexiro Content Protection protects published content and media inside WordPress. To inspect external DNS, TLS configuration, HTTP security headers, and public web attack-surface posture across your domains, explore ChimeraScope — Gexiro\'s self-service web security posture platform.', 'gexiro-content-protection'); ?>
-                            </p>
-                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                                <a href="<?php echo esc_url('https://chimerascope.com'); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary">
-                                    <?php esc_html_e('Explore ChimeraScope', 'gexiro-content-protection'); ?> &rarr;
-                                </a>
-                                <a href="<?php echo esc_url($eco_upgrade_url); ?>" target="_blank" rel="noopener" class="button button-link" style="text-decoration: none;">
-                                    <?php esc_html_e('Ecosystem Overview', 'gexiro-content-protection'); ?>
-                                </a>
                             </div>
                         </div>
                     </div>

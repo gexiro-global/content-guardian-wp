@@ -7,7 +7,7 @@ This page is an evidence index, not a certification. Automated checks, badges, a
 - [Security policy](../SECURITY.md) and [threat model](../THREAT_MODEL.md)
 - [Contribution process](../CONTRIBUTING.md), [code of conduct](../CODE_OF_CONDUCT.md), [governance](../GOVERNANCE.md), [maintainers](../MAINTAINERS.md), and [support](../SUPPORT.md)
 - Machine-readable repository posture: [security-insights.yml](../security-insights.yml)
-- CI runs `ruff` and `pytest` across Python 3.10 through 3.13 for `cli/` plus `php -l` across `plugin/`, while keeping `plugin/` strictly unchanged relative to WordPress.org SVN `v3.3.8`.
+- CI runs `ruff` and `pytest` across Python 3.10 through 3.13 for `cli/` plus `php -l` across `plugin/` (WordPress.org `v3.3.8` source baseline with the retired external dashboard link removed ahead of the next SVN release; tag `v3.3.8` remains unchanged).
 - CodeQL (Python), dependency review, Dependabot, OpenSSF Scorecard, Dependabot alerts, Secret Protection, and Push protection are configured.
 - Third-party actions are pinned to immutable commit SHAs with version comments.
 
