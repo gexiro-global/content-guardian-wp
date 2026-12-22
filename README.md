@@ -84,7 +84,7 @@ Recommended (includes compiled `.mo` translation binaries for DE, PL, ES, FR, IT
 1. Download the `v3.3.8` release build from [GitHub Releases (`v3.3.8`)](https://github.com/gexiro-global/content-guardian-wp/releases/tag/v3.3.8) or [content-guardian-free-latest.zip](https://gexiro.com/content-guardian/content-guardian-free-latest.zip?v=3.3.8) (also available via **Plugins -> Add New** -> [WordPress.org Directory](https://wordpress.org/plugins/gexiro-content-protection/)).
 2. Activate and open **Gexiro Content Protection -> Dashboard** to view your zero-external-request **Site Exposure Self-Audit**.
 
-*(The `plugin/` folder in this repository mirrors the exact PHP/CSS/JS/PO `GPL-2.0-or-later` source released on WordPress.org SVN; compiled binary `.mo` catalogs are excluded from git text history and distributed in the WordPress.org ZIP.)*
+*(The `plugin/` folder in this repository tracks the `GPL-2.0-or-later` WordPress plugin source based on the `v3.3.8` release, with the retired external dashboard link removed ahead of the next WordPress.org SVN release while tag `v3.3.8` remains unchanged; compiled binary `.mo` catalogs are excluded from git text history and distributed in the WordPress.org ZIP.)*
 
 ---
 
