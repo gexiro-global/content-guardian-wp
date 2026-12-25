@@ -5,7 +5,7 @@
  * Handles dashboard, settings, and statistics UI for Content Guardian FREE.
  *
  * @package ContentGuardian
- * @version 3.3.8
+ * @version 3.3.9
  */
 
 if (!defined('ABSPATH')) {
@@ -24,23 +24,62 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                 : 'https://gexiro.com/en/products/content-guardian-pro';
         }
 
+        private function get_site_host(): string {
+            $host = strtolower(trim((string) wp_parse_url(home_url(), PHP_URL_HOST)));
+            if (
+                $host === ''
+                || $host === 'localhost'
+                || strpos($host, '.') === false
+                || substr($host, -6) === '.local'
+                || substr($host, -5) === '.test'
+                || filter_var($host, FILTER_VALIDATE_IP) !== false
+            ) {
+                return '';
+            }
+            return sanitize_text_field($host);
+        }
+
+        private function build_gexiro_url(string $base_url, string $medium, string $anchor = ''): string {
+            $args = [
+                'utm_source' => 'wp_free_audit',
+                'utm_medium' => $medium,
+                'utm_campaign' => 'v339',
+            ];
+            $host = $this->get_site_host();
+            if ($host !== '') {
+                $args['domain'] = $host;
+            }
+            return add_query_arg($args, $base_url) . $anchor;
+        }
+
         public function render_dashboard(): void {
             $stats = new Content_Guardian_Free_Statistics_Manager();
             $data = $stats->get_protection_stats();
 
             $post_obj = wp_count_posts('post');
             $published_posts = isset($post_obj->publish) ? (int) $post_obj->publish : 0;
+            $woo_active = class_exists('WooCommerce') || (function_exists('post_type_exists') && post_type_exists('product'));
             $woo_products = 0;
-            if (function_exists('post_type_exists') && post_type_exists('product')) {
+            if ($woo_active && function_exists('post_type_exists') && post_type_exists('product')) {
                 $woo_obj = wp_count_posts('product');
                 $woo_products = isset($woo_obj->publish) ? (int) $woo_obj->publish : 0;
             }
             $rest_enabled = (bool) apply_filters('rest_enabled', true);
             $rss_full_text = ((int) get_option('rss_use_excerpt', 0)) === 0;
+            $tdm_enabled = (int) get_option('content_guardian_tdm_reservation_header', 0) === 1;
+            $ai_robots_enabled = (int) get_option('content_guardian_block_ai_bots_robots', 0) === 1;
             $automated_probes = (int) ($data['automated_probes_total'] ?? 0);
             $rest_sample_url = function_exists('rest_url') ? rest_url('wp/v2/posts?per_page=3') : home_url('/wp-json/wp/v2/posts?per_page=3');
-            $audit_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=exposure-audit&utm_campaign=v338#pricing';
-            $banner_upgrade_url = $this->upgrade_url . '?utm_source=wp-plugin&utm_medium=dashboard-banner&utm_campaign=v338#pricing';
+            $woo_store_url = function_exists('rest_url') ? rest_url('wc/store/v1/products?per_page=3') : home_url('/wp-json/wc/store/v1/products?per_page=3');
+            $tool_base_url = ($woo_active && $woo_products > 0)
+                ? 'https://gexiro.com/en/tools/woocommerce-scraping-check'
+                : 'https://gexiro.com/en/tools/wordpress-exposure-check';
+            $external_audit_url = $this->build_gexiro_url($tool_base_url, 'exposure-audit-tool');
+            $audit_upgrade_url = $this->build_gexiro_url($this->upgrade_url, 'exposure-audit', '#pricing');
+            $banner_upgrade_url = $this->build_gexiro_url($this->upgrade_url, 'dashboard-banner', '#pricing');
+            $guides_url = $this->build_gexiro_url('https://gexiro.com/en/guides', 'guides-box');
+            $ai_settings_url = admin_url('admin.php?page=content-guardian-settings#cg-ai-policy');
+            $reading_settings_url = admin_url('options-reading.php');
             ?>
             <div class="wrap">
                 <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #f8fafc; padding: 22px 24px; margin: 0 -20px 20px -20px; border-radius: 8px; border-bottom: 3px solid #10b981;">
@@ -49,7 +88,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                         <span style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); padding: 3px 10px; border-radius: 12px; font-size: 12px; margin-left: 10px;">v<?php echo esc_html(CONTENT_GUARDIAN_VERSION); ?></span>
                     </h1>
                     <p style="margin: 8px 0 0 0; color: #94a3b8; font-size: 14px;">
-                        <?php esc_html_e('4 Core Protection Modules Active • Local Exposure Self-Audit • Anonymized Local Telemetry', 'gexiro-content-protection'); ?>
+                        <?php esc_html_e('4 Core Browser Protection Layers Active • Local Exposure Self-Audit • Anonymized Local Statistics', 'gexiro-content-protection'); ?>
                     </p>
                 </div>
 
@@ -61,7 +100,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                         </span>
                     </h3>
                     <div class="inside">
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px;">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px;">
                             <div style="background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid <?php echo $rest_enabled ? '#dc2626' : '#059669'; ?>; border-radius: 6px; padding: 15px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                                     <strong style="color: #0f172a;"><?php esc_html_e('Public REST API (/wp-json/wp/v2/posts)', 'gexiro-content-protection'); ?></strong>
@@ -71,31 +110,47 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                                 </div>
                                 <p style="margin: 8px 0; color: #475569; font-size: 12px;">
                                     <?php
-                                    if ($woo_products > 0) {
+                                    if ($published_posts > 0) {
                                         printf(
-                                            /* translators: 1: post count, 2: WooCommerce product count */
-                                            esc_html__('%1$d published posts and %2$d WooCommerce products are readable as raw full-text JSON by scrapers bypassing browser right-click locks.', 'gexiro-content-protection'),
-                                            (int) $published_posts,
-                                            (int) $woo_products
-                                        );
-                                    } elseif ($published_posts > 0) {
-                                        printf(
-                                            /* translators: %d: post count */
-                                            esc_html__('%d published posts are readable in full HTML via /wp-json/wp/v2/posts (100 per request) without triggering browser copy shields.', 'gexiro-content-protection'),
+                                            /* translators: %d: published posts count */
+                                            esc_html__('%d published posts are readable in full HTML via /wp-json/wp/v2/posts (up to 100 per request) without triggering browser copy shields.', 'gexiro-content-protection'),
                                             (int) $published_posts
                                         );
                                     } else {
-                                        esc_html_e('The WordPress REST API endpoint /wp-json/wp/v2/posts is enabled and serves full post HTML to scrapers without triggering browser copy shields.', 'gexiro-content-protection');
+                                        esc_html_e('The WordPress REST API endpoint /wp-json/wp/v2/posts is enabled and serves full post HTML to scrapers bypassing browser copy shields.', 'gexiro-content-protection');
                                     }
                                     ?>
                                 </p>
                                 <a href="<?php echo esc_url($rest_sample_url); ?>" target="_blank" rel="noopener" style="font-size: 12px; font-weight: 600; color: #0284c7; text-decoration: none;">
-                                    <?php esc_html_e('Inspect Your Live /wp-json/ Feed', 'gexiro-content-protection'); ?> &rarr;
+                                    <?php esc_html_e('Inspect Local /wp-json/ Output', 'gexiro-content-protection'); ?> &rarr;
                                 </a>
-                                <br>
-                                <a href="<?php echo esc_url('https://gexiro.com/en/tools/wordpress-exposure-check?utm_source=wp-plugin&utm_medium=exposure-audit&utm_campaign=v338'); ?>" target="_blank" rel="noopener" style="display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: #059669; text-decoration: none;">
-                                    <?php esc_html_e('Run Free External Exposure Check (REST, WooCommerce, RSS & AI)', 'gexiro-content-protection'); ?> &rarr;
-                                </a>
+                            </div>
+
+                            <div style="background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid <?php echo $woo_active ? '#dc2626' : '#cbd5e1'; ?>; border-radius: 6px; padding: 15px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                                    <strong style="color: #0f172a;"><?php esc_html_e('WooCommerce Store API', 'gexiro-content-protection'); ?></strong>
+                                    <span style="color: <?php echo $woo_active ? '#dc2626' : '#64748b'; ?>; font-size: 11px; font-weight: 700;">
+                                        <?php echo $woo_active ? esc_html__('EXPOSED IN FREE', 'gexiro-content-protection') : esc_html__('NOT INSTALLED', 'gexiro-content-protection'); ?>
+                                    </span>
+                                </div>
+                                <p style="margin: 8px 0; color: #475569; font-size: 12px;">
+                                    <?php
+                                    if ($woo_active) {
+                                        printf(
+                                            /* translators: %d: published WooCommerce products count */
+                                            esc_html__('%d published WooCommerce products are readable as structured JSON at /wp-json/wc/store/v1/products (names, descriptions, prices, images).', 'gexiro-content-protection'),
+                                            (int) $woo_products
+                                        );
+                                    } else {
+                                        esc_html_e('WooCommerce was not detected on this site. If you add a store later, Pro throttles bulk Store API scraping without touching cart or checkout.', 'gexiro-content-protection');
+                                    }
+                                    ?>
+                                </p>
+                                <?php if ($woo_active): ?>
+                                    <a href="<?php echo esc_url($woo_store_url); ?>" target="_blank" rel="noopener" style="font-size: 12px; font-weight: 600; color: #0284c7; text-decoration: none;">
+                                        <?php esc_html_e('Inspect Store API JSON', 'gexiro-content-protection'); ?> &rarr;
+                                    </a>
+                                <?php endif; ?>
                             </div>
 
                             <div style="background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid <?php echo $rss_full_text ? '#d97706' : '#059669'; ?>; border-radius: 6px; padding: 15px;">
@@ -105,35 +160,61 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                                         <?php echo $rss_full_text ? esc_html__('FULL-TEXT EXPOSED', 'gexiro-content-protection') : esc_html__('EXCERPT ONLY', 'gexiro-content-protection'); ?>
                                     </span>
                                 </div>
-                                <p style="margin: 8px 0 0 0; color: #475569; font-size: 12px;">
+                                <p style="margin: 8px 0; color: #475569; font-size: 12px;">
                                     <?php
                                     echo $rss_full_text
-                                        ? esc_html__('WordPress is serving complete article HTML in RSS feeds, allowing automated autoblogs to republish posts immediately.', 'gexiro-content-protection')
-                                        : esc_html__('WordPress Settings > Reading is set to Excerpt, while Pro adds canonical source links and AI TDM headers.', 'gexiro-content-protection');
+                                        ? esc_html__('WordPress serves complete article HTML inside /feed/, allowing aggregators to republish full posts immediately.', 'gexiro-content-protection')
+                                        : esc_html__('Settings > Reading is set to Excerpt. Pro enforces clean summaries and attribution links across all feed endpoints.', 'gexiro-content-protection');
                                     ?>
                                 </p>
+                                <a href="<?php echo esc_url($reading_settings_url); ?>" style="font-size: 12px; font-weight: 600; color: #0284c7; text-decoration: none;">
+                                    <?php esc_html_e('Review Settings > Reading', 'gexiro-content-protection'); ?> &rarr;
+                                </a>
                             </div>
 
-                            <div style="background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #0284c7; border-radius: 6px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between;">
-                                <div>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                                        <strong style="color: #0f172a;"><?php esc_html_e('Automated AI & REST Probes', 'gexiro-content-protection'); ?></strong>
-                                        <span style="color: #0284c7; font-size: 14px; font-weight: 700;"><?php echo esc_html(number_format_i18n($automated_probes)); ?></span>
-                                    </div>
-                                    <p style="margin: 8px 0 12px 0; color: #475569; font-size: 12px;">
+                            <div style="background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid <?php echo ($tdm_enabled && $ai_robots_enabled) ? '#059669' : '#d97706'; ?>; border-radius: 6px; padding: 15px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                                    <strong style="color: #0f172a;"><?php esc_html_e('AI Policy & Passive Probes', 'gexiro-content-protection'); ?></strong>
+                                    <span style="color: <?php echo ($tdm_enabled && $ai_robots_enabled) ? '#059669' : '#d97706'; ?>; font-size: 11px; font-weight: 700;">
                                         <?php
-                                        printf(
-                                            /* translators: 1: REST probes count, 2: AI bot probes count, 3: CLI scraper probes count */
-                                            esc_html__('Detected %1$d anonymous REST pulls, %2$d AI crawler hits, and %3$d CLI scraper probes (GPTBot, ClaudeBot, Amazonbot, curl).', 'gexiro-content-protection'),
-                                            (int) ($data['rest_scrape_probes'] ?? 0),
-                                            (int) ($data['ai_bot_probes'] ?? 0),
-                                            (int) ($data['cli_scraper_probes'] ?? 0)
-                                        );
+                                        if ($tdm_enabled && $ai_robots_enabled) {
+                                            esc_html_e('OPT-IN ACTIVE', 'gexiro-content-protection');
+                                        } elseif ($tdm_enabled || $ai_robots_enabled) {
+                                            esc_html_e('PARTIAL', 'gexiro-content-protection');
+                                        } else {
+                                            esc_html_e('NOT ENABLED', 'gexiro-content-protection');
+                                        }
                                         ?>
-                                    </p>
+                                    </span>
                                 </div>
-                                <a href="<?php echo esc_url($audit_upgrade_url); ?>" target="_blank" rel="noopener" class="button button-primary" style="background: #059669; border-color: #047857; color: #ffffff; font-weight: 600; text-align: center;">
-                                    <?php esc_html_e('Lock REST API, RSS & AI Crawlers in PRO — $29.25/yr (LAUNCH25)', 'gexiro-content-protection'); ?>
+                                <p style="margin: 8px 0; color: #475569; font-size: 12px;">
+                                    <?php
+                                    printf(
+                                        /* translators: 1: REST probes, 2: AI crawler probes, 3: CLI probes */
+                                        esc_html__('Local probes logged: %1$d REST, %2$d AI crawlers, %3$d CLI tools (total %4$s). Toggle Free TDM-Reservation and AI robots.txt rules in Settings.', 'gexiro-content-protection'),
+                                        (int) ($data['rest_scrape_probes'] ?? 0),
+                                        (int) ($data['ai_bot_probes'] ?? 0),
+                                        (int) ($data['cli_scraper_probes'] ?? 0),
+                                        esc_html(number_format_i18n($automated_probes))
+                                    );
+                                    ?>
+                                </p>
+                                <a href="<?php echo esc_url($ai_settings_url); ?>" style="font-size: 12px; font-weight: 600; color: #0284c7; text-decoration: none;">
+                                    <?php esc_html_e('Configure Free AI Policy Settings', 'gexiro-content-protection'); ?> &rarr;
+                                </a>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 15px; padding-top: 14px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                            <p style="margin: 0; color: #475569; font-size: 12px; max-width: 680px;">
+                                <?php esc_html_e('Browser copy protection runs cleanly for human visitors. Automated scrapers query REST JSON, WooCommerce Store API, and RSS feeds directly unless filtered.', 'gexiro-content-protection'); ?>
+                            </p>
+                            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                                <a href="<?php echo esc_url($external_audit_url); ?>" target="_blank" rel="noopener" class="button button-secondary">
+                                    <?php esc_html_e('Run External Exposure Check', 'gexiro-content-protection'); ?> &rarr;
+                                </a>
+                                <a href="<?php echo esc_url($audit_upgrade_url); ?>" target="_blank" rel="noopener" class="button button-primary" style="background: #059669; border-color: #047857; color: #ffffff; font-weight: 600;">
+                                    <?php esc_html_e('Close API & Feed Leaks in Pro — $29.25/yr (LAUNCH25)', 'gexiro-content-protection'); ?>
                                 </a>
                             </div>
                         </div>
@@ -142,17 +223,17 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
 
                 <div style="background: #0f172a; color: #f8fafc; padding: 20px 24px; margin: 20px 0; border-radius: 8px; border-left: 4px solid #10b981; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
                     <div>
-                        <h2 style="color: #f8fafc; margin: 0 0 6px 0; font-size: 18px;"><?php esc_html_e('Unlock All 21 Enterprise Protection Layers', 'gexiro-content-protection'); ?></h2>
-                        <p style="margin: 0; color: #94a3b8; font-size: 13px;">
-                            <?php esc_html_e('Upgrade to Content Guardian Pro for Headless REST/RSS Shield, W3C TDM-Reservation headers, Opt-In Forensic Canary DRM, Closed Shadow-DOM Vaults, Black October Shield, and Cloudflare Edge-WAF.', 'gexiro-content-protection'); ?>
+                        <h2 style="color: #f8fafc; margin: 0 0 6px 0; font-size: 18px;"><?php esc_html_e('Need Automated Scraper & Feed Protection?', 'gexiro-content-protection'); ?></h2>
+                        <p style="margin: 0; color: #94a3b8; font-size: 13px; max-width: 780px;">
+                            <?php esc_html_e('Content Guardian Pro blocks full-text REST API, WooCommerce Store API, and RSS scraping, adds scraper rate limiting, invisible ownership watermarking with an admin leak verifier, and protected content vaults without breaking checkout or search indexing.', 'gexiro-content-protection'); ?>
                         </p>
                         <p style="margin: 6px 0 0 0; color: #34d399; font-size: 12px; font-weight: 600;">
-                            <?php esc_html_e('Early-Adopter Offer: Use code LAUNCH25 at checkout for 25% OFF your first year.', 'gexiro-content-protection'); ?>
+                            <?php esc_html_e('Early-Adopter Offer: Use code LAUNCH25 at checkout for 25% OFF your first year ($29.25/yr).', 'gexiro-content-protection'); ?>
                         </p>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <a href="<?php echo esc_url($banner_upgrade_url); ?>" target="_blank" rel="noopener" class="button button-primary" style="background: #10b981; border-color: #059669; color: #ffffff; font-weight: 600; padding: 8px 20px;">
-                            <?php esc_html_e('Upgrade to PRO (-25% Code: LAUNCH25)', 'gexiro-content-protection'); ?>
+                            <?php esc_html_e('Upgrade to Pro (-25% Code: LAUNCH25)', 'gexiro-content-protection'); ?>
                         </a>
                         <a href="<?php echo esc_url('https://wordpress.org/support/plugin/gexiro-content-protection/reviews/#new-post'); ?>" target="_blank" rel="noopener" class="button button-secondary" style="background: #1e293b; border-color: #334155; color: #f8fafc; padding: 8px 14px;">
                             <?php esc_html_e('Leave a Review on WordPress.org', 'gexiro-content-protection'); ?>
@@ -199,14 +280,14 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                             'watermark_enabled' => ['name' => esc_html__('Watermark Overlay', 'gexiro-content-protection'), 'desc' => esc_html__('Semi-transparent content watermarking', 'gexiro-content-protection'), 'tier' => 'PRO'],
                             'mobile_protection' => ['name' => esc_html__('Mobile Protection', 'gexiro-content-protection'), 'desc' => esc_html__('Touch device multi-touch gesture blocking', 'gexiro-content-protection'), 'tier' => 'PRO'],
                             'blur_effect' => ['name' => esc_html__('DevTools Blur Effect', 'gexiro-content-protection'), 'desc' => esc_html__('Content blurred when DevTools detected', 'gexiro-content-protection'), 'tier' => 'PRO'],
-                            'forensic_canary' => ['name' => esc_html__('Forensic Zero-Width Canary DRM', 'gexiro-content-protection'), 'desc' => esc_html__('Invisible cryptographic watermark & leak decoder', 'gexiro-content-protection'), 'tier' => 'PRO'],
-                            'ai_scraper_trap' => ['name' => esc_html__('AI Scraper & LLM Poisoning Trap', 'gexiro-content-protection'), 'desc' => esc_html__('Anti-RAG prompt directives and invisible bot honeypot', 'gexiro-content-protection'), 'tier' => 'PRO'],
-                            'glyph_obfuscation' => ['name' => esc_html__('Closed Shadow-DOM Vault [guardian_vault]', 'gexiro-content-protection'), 'desc' => esc_html__('Server-obfuscated HTML payload rendered in closed Shadow DOM', 'gexiro-content-protection'), 'tier' => 'PRO'],
-                            'canvas_image_shield' => ['name' => esc_html__('Canvas Pixel-Watermarked Images', 'gexiro-content-protection'), 'desc' => esc_html__('Replaces <img> tags with pixel-watermarked HTML5 Canvas', 'gexiro-content-protection'), 'tier' => 'PRO'],
-                            'edge_waf_autoban' => ['name' => esc_html__('Edge-WAF & Cloudflare Auto-Ban', 'gexiro-content-protection'), 'desc' => esc_html__('Automatic IP firewall & Cloudflare Edge challenge', 'gexiro-content-protection'), 'tier' => 'PRO'],
-                            'black_october_shield' => ['name' => esc_html__('Black October & PHP2Shell Shield', 'gexiro-content-protection'), 'desc' => esc_html__('Runtime CVE-2026-109619 guard & Ed25519 signed updates', 'gexiro-content-protection'), 'tier' => 'PRO'],
-                            'rest_rss_shield' => ['name' => esc_html__('Headless REST, RSS, oEmbed & XML-RPC Shield', 'gexiro-content-protection'), 'desc' => esc_html__('Blocks full-text JSON/RSS scraping (/wp-json/wp/v2/posts & /feed/)', 'gexiro-content-protection'), 'tier' => 'PRO'],
-                            'ai_tdm_reservation' => ['name' => esc_html__('W3C TDM-Reservation & /llms.txt Policy', 'gexiro-content-protection'), 'desc' => esc_html__('Serves W3C TDM-Reservation: 1, noai headers, and /llms.txt', 'gexiro-content-protection'), 'tier' => 'PRO']
+                            'forensic_canary' => ['name' => esc_html__('Invisible Leak Attribution', 'gexiro-content-protection'), 'desc' => esc_html__('Reader-safe ownership marker inside articles with a built-in admin verifier', 'gexiro-content-protection'), 'tier' => 'PRO'],
+                            'ai_scraper_trap' => ['name' => esc_html__('AI Crawler & Bot Decoy Rules', 'gexiro-content-protection'), 'desc' => esc_html__('Honeypot traps and throttling rules for automated harvesting bots', 'gexiro-content-protection'), 'tier' => 'PRO'],
+                            'glyph_obfuscation' => ['name' => esc_html__('Protected Content Vault [guardian_vault]', 'gexiro-content-protection'), 'desc' => esc_html__('Wraps premium article sections in an isolated server-rendered container', 'gexiro-content-protection'), 'tier' => 'PRO'],
+                            'canvas_image_shield' => ['name' => esc_html__('Visual Image Shield', 'gexiro-content-protection'), 'desc' => esc_html__('Protects high-resolution media with canvas rendering and container shields', 'gexiro-content-protection'), 'tier' => 'PRO'],
+                            'edge_waf_autoban' => ['name' => esc_html__('Automated Scraper Rate-Limiting', 'gexiro-content-protection'), 'desc' => esc_html__('Throttles high-velocity automated scrapers via local and edge firewall rules', 'gexiro-content-protection'), 'tier' => 'PRO'],
+                            'black_october_shield' => ['name' => esc_html__('Signed Plugin Updates & Integrity Checks', 'gexiro-content-protection'), 'desc' => esc_html__('Ed25519 signature verification for Pro updates and security hardening', 'gexiro-content-protection'), 'tier' => 'PRO'],
+                            'rest_rss_shield' => ['name' => esc_html__('REST API, Store API & RSS Shield', 'gexiro-content-protection'), 'desc' => esc_html__('Blocks full-text JSON and RSS scraping while keeping checkout and editors working', 'gexiro-content-protection'), 'tier' => 'PRO'],
+                            'ai_tdm_reservation' => ['name' => esc_html__('Extended AI Policy & /llms.txt Control', 'gexiro-content-protection'), 'desc' => esc_html__('Adds site-wide /llms.txt policy and noai headers beyond Free opt-in controls', 'gexiro-content-protection'), 'tier' => 'PRO']
                         ];
                         ?>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px;">
@@ -262,6 +343,25 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                             <div style="text-align: center; padding: 15px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px;">
                                 <div style="font-size: 24px; font-weight: 700; color: #dc2626;"><?php echo esc_html(number_format_i18n($data['automated_probes_total'] ?? 0)); ?></div>
                                 <div style="font-size: 12px; color: #991b1b;"><?php esc_html_e('AI, CLI & REST Probes', 'gexiro-content-protection'); ?></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="postbox">
+                    <h3 class="hndle"><?php esc_html_e('Hardening Guides & Documentation', 'gexiro-content-protection'); ?></h3>
+                    <div class="inside">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+                            <p style="margin: 0; color: #475569; font-size: 13px; max-width: 780px;">
+                                <?php esc_html_e('Read step-by-step guides on securing WordPress REST API endpoints, WooCommerce Store API product catalogs, RSS feeds, and AI crawler policies without disrupting visitors or search engines.', 'gexiro-content-protection'); ?>
+                            </p>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <a href="<?php echo esc_url($guides_url); ?>" target="_blank" rel="noopener" class="button button-secondary">
+                                    <?php esc_html_e('Read Hardening Guides', 'gexiro-content-protection'); ?> &rarr;
+                                </a>
+                                <a href="<?php echo esc_url('https://wordpress.org/support/plugin/gexiro-content-protection/'); ?>" target="_blank" rel="noopener" class="button button-link" style="text-decoration: none;">
+                                    <?php esc_html_e('WordPress.org Support', 'gexiro-content-protection'); ?>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -379,7 +479,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                                         <input type="text" id="custom_message" name="custom_message" value="<?php echo esc_attr($custom_message); ?>" class="regular-text" />
                                     </td>
                                 </tr>
-                                <tr>
+                                <tr id="cg-ai-policy">
                                     <th scope="row"><label for="tdm_reservation_header"><?php esc_html_e('W3C TDM-Reservation Header (Opt-In)', 'gexiro-content-protection'); ?></label></th>
                                     <td>
                                         <input type="checkbox" id="tdm_reservation_header" name="tdm_reservation_header" <?php checked($tdm_reservation_header, 1); ?> />
