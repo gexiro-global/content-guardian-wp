@@ -4,7 +4,7 @@ Tags: ai-crawlers, anti-scraping, woocommerce, rest-api, copy-protection
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.3.8
+Stable tag: 3.3.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,11 @@ Simply upload and activate **Content Guardian Pro** via **Plugins -> Add New -> 
 
 == Changelog ==
 
+= 3.3.9 =
+* Expanded the local WP Admin Site Exposure Self-Audit with dedicated checks for WooCommerce Store API (`/wp-json/wc/store/v1/products`), RSS Reading settings, and opt-in AI policy controls (zero external requests).
+* Added direct domain-prefilled links from the self-audit panel to the read-only external exposure check and Pro pricing page when opened by an administrator.
+* Updated dashboard cards and hardening guide links to match current documentation with clear, plain-language descriptions.
+
 = 3.3.8 =
 * Added opt-in W3C `TDM-Reservation: 1` frontend HTTP header toggle and opt-in virtual `/robots.txt` rules for top 6 AI training crawlers (keeping Google Search and Bing untouched).
 * Improved form usability: preserved `<select>` inputs, descendants inside `contenteditable="true"`, and right-click context menus inside editable fields.
@@ -134,6 +139,9 @@ Simply upload and activate **Content Guardian Pro** via **Plugins -> Add New -> 
 * Added WordPress 6.2+ `%i` prepared SQL table identifier support and opt-in Clean Uninstall handler (`uninstall.php`).
 
 == Upgrade Notice ==
+
+= 3.3.9 =
+Expands the local WP Admin exposure self-audit with dedicated WooCommerce Store API and AI policy status tiles and updates dashboard clarity.
 
 = 3.3.8 =
 Adds opt-in W3C TDM-Reservation header and AI crawler robots.txt toggles, form-safe right-click/select handling, cleaner active vs passive statistics separation, and WordPress 7.2 compatibility.

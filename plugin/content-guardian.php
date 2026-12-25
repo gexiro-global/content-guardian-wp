@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Gexiro Content Protection
  * Plugin URI: https://gexiro.com/en/products/content-guardian-pro
- * Description: Lightweight, zero-dependency WordPress & WooCommerce content protection with browser copy shield and live REST API / AI crawler exposure audit. Upgrade to PRO for 21 full-stack protection modules.
- * Version: 3.3.8
+ * Description: Lightweight, zero-dependency WordPress and WooCommerce copy shield, opt-in AI crawler controls, and local REST API, Store API and RSS exposure audit.
+ * Version: 3.3.9
  * Author: Gexiro
  * Author URI: https://gexiro.com
  * Text Domain: gexiro-content-protection
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('CONTENT_GUARDIAN_VERSION')) {
-    define('CONTENT_GUARDIAN_VERSION', '3.3.8');
+    define('CONTENT_GUARDIAN_VERSION', '3.3.9');
 }
 if (!defined('CONTENT_GUARDIAN_PLUGIN_URL')) {
     define('CONTENT_GUARDIAN_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -58,6 +58,34 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
 
         private function is_pro_present(): bool {
             return defined('CONTENT_GUARDIAN_PRO_VERSION') || class_exists('Content_Guardian_Pro_Admin', false);
+        }
+
+        private function get_site_host(): string {
+            $host = strtolower(trim((string) wp_parse_url(home_url(), PHP_URL_HOST)));
+            if (
+                $host === ''
+                || $host === 'localhost'
+                || strpos($host, '.') === false
+                || substr($host, -6) === '.local'
+                || substr($host, -5) === '.test'
+                || filter_var($host, FILTER_VALIDATE_IP) !== false
+            ) {
+                return '';
+            }
+            return sanitize_text_field($host);
+        }
+
+        private function build_pro_upgrade_url(string $medium): string {
+            $args = [
+                'utm_source' => 'wp_free_audit',
+                'utm_medium' => $medium,
+                'utm_campaign' => 'v339',
+            ];
+            $host = $this->get_site_host();
+            if ($host !== '') {
+                $args['domain'] = $host;
+            }
+            return add_query_arg($args, CONTENT_GUARDIAN_PRO_UPGRADE_URL) . '#pricing';
         }
 
         public function boot_if_standalone(): void {
@@ -213,7 +241,7 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
             );
             $upgrade_link = sprintf(
                 '<a href="%s" target="_blank" rel="noopener" style="color:#059669;font-weight:600;">%s</a>',
-                esc_url(CONTENT_GUARDIAN_PRO_UPGRADE_URL . '?utm_source=wp-plugin&utm_medium=plugins-row&utm_campaign=v338#pricing'),
+                esc_url($this->build_pro_upgrade_url('plugins-row')),
                 esc_html__('Get Pro (-25% LAUNCH25)', 'gexiro-content-protection')
             );
             array_unshift($links, $settings_link, $upgrade_link);
@@ -315,15 +343,27 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
             }
             $post_counts = wp_count_posts('post');
             $posts_pub = isset($post_counts->publish) ? (int) $post_counts->publish : 0;
-            $audit_url = admin_url('admin.php?page=content-guardian-dashboard');
-            $pro_url = CONTENT_GUARDIAN_PRO_UPGRADE_URL . '?utm_source=wp-plugin&utm_medium=activation-notice&utm_campaign=v338#pricing';
+            $woo_pub = 0;
+            if (function_exists('post_type_exists') && post_type_exists('product')) {
+                $woo_counts = wp_count_posts('product');
+                $woo_pub = isset($woo_counts->publish) ? (int) $woo_counts->publish : 0;
+            }
+            $audit_url = admin_url('admin.php?page=content-guardian-dashboard#cg-exposure-audit');
+            $pro_url = $this->build_pro_upgrade_url('activation-notice');
             $dismiss_url = wp_nonce_url(add_query_arg('cg_dismiss_audit_notice', '1'), 'cg_dismiss_audit_notice');
             ?>
             <div class="notice notice-warning">
                 <p>
                     <strong><?php esc_html_e('Gexiro Content Protection (Browser Copy-Lock Active):', 'gexiro-content-protection'); ?></strong>
                     <?php
-                    if ($posts_pub > 0) {
+                    if ($posts_pub > 0 && $woo_pub > 0) {
+                        printf(
+                            /* translators: 1: post count, 2: WooCommerce product count */
+                            esc_html__('Right-click and copy shortcuts are shielded for browsers, while %1$d published posts (/wp-json/wp/v2/posts) and %2$d WooCommerce products (/wp-json/wc/store/v1/products) remain readable via public APIs.', 'gexiro-content-protection'),
+                            (int) $posts_pub,
+                            (int) $woo_pub
+                        );
+                    } elseif ($posts_pub > 0) {
                         printf(
                             /* translators: %d: number of published posts exposed via REST API */
                             esc_html__('Right-click and copy shortcuts are shielded for browsers, while %d published posts remain readable in full HTML at /wp-json/wp/v2/posts to automated scrapers and AI crawlers.', 'gexiro-content-protection'),
@@ -336,7 +376,7 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
                 </p>
                 <p>
                     <a href="<?php echo esc_url($audit_url); ?>" class="button button-secondary"><?php esc_html_e('Open Site Exposure Audit', 'gexiro-content-protection'); ?></a>
-                    <a href="<?php echo esc_url($pro_url); ?>" target="_blank" rel="noopener" class="button button-primary" style="background:#059669;border-color:#047857;margin-left:6px;"><?php esc_html_e('Unlock REST/RSS & AI Shield in PRO (-25% Code: LAUNCH25)', 'gexiro-content-protection'); ?></a>
+                    <a href="<?php echo esc_url($pro_url); ?>" target="_blank" rel="noopener" class="button button-primary" style="background:#059669;border-color:#047857;margin-left:6px;"><?php esc_html_e('Close API & Feed Leaks in Pro (-25% Code: LAUNCH25)', 'gexiro-content-protection'); ?></a>
                     <a href="<?php echo esc_url($dismiss_url); ?>" style="margin-left:12px;"><?php esc_html_e('Dismiss', 'gexiro-content-protection'); ?></a>
                 </p>
             </div>
