@@ -4,7 +4,7 @@ Contributions to the read-only Python CLI auditor (`cli/wp_exposure_check.py`), 
 
 ## Parity and Scope Rules
 
-1. Keep `plugin/` strictly identical to the published WordPress.org SVN release (`v3.3.8`) unless a plugin release is explicitly in scope.
+1. Keep `plugin/` strictly identical to the published WordPress.org SVN release (`v3.3.9`) unless a plugin release is explicitly in scope.
 2. Keep `cli/wp_exposure_check.py` zero-dependency (Python 3.10+ standard library only) and fail-closed against SSRF, unsafe redirects, and ambient environment proxy leakage.
 3. Add regression tests in `tests/` using offline stubs or synthetic responses; do not probe third-party sites from CI.
 
