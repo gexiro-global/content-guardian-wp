@@ -1,6 +1,6 @@
 [project]
 name = "content-guardian-wp-cli"
-version = "3.3.9"
+version = "3.3.11"
 description = "Read-only WordPress and WooCommerce exposure CLI auditor"
 readme = "README.md"
 license = { text = "GPL-2.0-or-later" }

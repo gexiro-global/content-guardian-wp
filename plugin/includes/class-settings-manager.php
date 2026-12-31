@@ -5,7 +5,7 @@
  * Handles settings validation, sanitization, and persistence for the FREE edition.
  *
  * @package ContentGuardian
- * @version 3.3.9
+ * @version 3.3.11
  */
 
 if (!defined('ABSPATH')) {

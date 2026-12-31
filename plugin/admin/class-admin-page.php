@@ -5,7 +5,7 @@
  * Handles dashboard, settings, and statistics UI for Content Guardian FREE.
  *
  * @package ContentGuardian
- * @version 3.3.9
+ * @version 3.3.11
  */
 
 if (!defined('ABSPATH')) {
@@ -43,7 +43,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
             $args = [
                 'utm_source' => 'wp_free_audit',
                 'utm_medium' => $medium,
-                'utm_campaign' => 'v339',
+                'utm_campaign' => 'v3311',
             ];
             $host = $this->get_site_host();
             if ($host !== '') {
@@ -58,11 +58,37 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
 
             $post_obj = wp_count_posts('post');
             $published_posts = isset($post_obj->publish) ? (int) $post_obj->publish : 0;
+            global $wpdb;
             $woo_active = class_exists('WooCommerce') || (function_exists('post_type_exists') && post_type_exists('product'));
             $woo_products = 0;
+            $woo_stock_exposed = 0;
             if ($woo_active && function_exists('post_type_exists') && post_type_exists('product')) {
                 $woo_obj = wp_count_posts('product');
                 $woo_products = isset($woo_obj->publish) ? (int) $woo_obj->publish : 0;
+                if ($woo_products > 0 && isset($wpdb) && is_object($wpdb) && !empty($wpdb->posts) && !empty($wpdb->postmeta) && method_exists($wpdb, 'prepare') && method_exists($wpdb, 'get_var')) {
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only local Store API stock exposure count.
+                    $woo_stock_exposed = (int) $wpdb->get_var(
+                        $wpdb->prepare(
+                            'SELECT COUNT(DISTINCT p.ID) FROM %i p INNER JOIN %i pm_manage ON (pm_manage.post_id = p.ID AND pm_manage.meta_key = %s AND pm_manage.meta_value = %s) INNER JOIN %i pm_stock ON (pm_stock.post_id = p.ID AND pm_stock.meta_key = %s AND pm_stock.meta_value REGEXP %s AND CAST(pm_stock.meta_value AS DECIMAL(18,4)) > 0) WHERE p.post_type = %s AND p.post_status = %s AND NOT EXISTS (SELECT 1 FROM %i pm_si WHERE pm_si.post_id = p.ID AND pm_si.meta_key = %s AND pm_si.meta_value = %s) AND NOT EXISTS (SELECT 1 FROM %i pm_bo WHERE pm_bo.post_id = p.ID AND pm_bo.meta_key = %s AND pm_bo.meta_value IN (%s, %s))',
+                            $wpdb->posts,
+                            $wpdb->postmeta,
+                            '_manage_stock',
+                            'yes',
+                            $wpdb->postmeta,
+                            '_stock',
+                            '^[0-9]+(\\.[0-9]+)?$',
+                            'product',
+                            'publish',
+                            $wpdb->postmeta,
+                            '_sold_individually',
+                            'yes',
+                            $wpdb->postmeta,
+                            '_backorders',
+                            'yes',
+                            'notify'
+                        )
+                    );
+                }
             }
             $rest_enabled = (bool) apply_filters('rest_enabled', true);
             $rss_full_text = ((int) get_option('rss_use_excerpt', 0)) === 0;
@@ -135,7 +161,14 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                                 </div>
                                 <p style="margin: 8px 0; color: #475569; font-size: 12px;">
                                     <?php
-                                    if ($woo_active) {
+                                    if ($woo_active && $woo_stock_exposed > 0) {
+                                        printf(
+                                            /* translators: 1: published WooCommerce products count, 2: stock-managed products count */
+                                            esc_html__('%1$d published WooCommerce products (%2$d with managed stock limits) are readable as structured JSON at /wp-json/wc/store/v1/products (names, descriptions, prices, add-to-cart maximums, images).', 'gexiro-content-protection'),
+                                            (int) $woo_products,
+                                            (int) $woo_stock_exposed
+                                        );
+                                    } elseif ($woo_active) {
                                         printf(
                                             /* translators: %d: published WooCommerce products count */
                                             esc_html__('%d published WooCommerce products are readable as structured JSON at /wp-json/wc/store/v1/products (names, descriptions, prices, images).', 'gexiro-content-protection'),
@@ -483,7 +516,7 @@ if (!class_exists('Content_Guardian_Free_Admin_Page', false)) {
                                     <th scope="row"><label for="tdm_reservation_header"><?php esc_html_e('W3C TDM-Reservation Header (Opt-In)', 'gexiro-content-protection'); ?></label></th>
                                     <td>
                                         <input type="checkbox" id="tdm_reservation_header" name="tdm_reservation_header" <?php checked($tdm_reservation_header, 1); ?> />
-                                        <label for="tdm_reservation_header"><?php esc_html_e('Emit TDM-Reservation: 1 HTTP header on frontend pages (EU AI Act Art. 53 / DSM Art. 4 signal)', 'gexiro-content-protection'); ?></label>
+                                        <label for="tdm_reservation_header"><?php esc_html_e('Emit TDM-Reservation: 1 HTTP header on frontend pages and GET/HEAD REST API responses (EU AI Act Art. 53 / DSM Art. 4 signal)', 'gexiro-content-protection'); ?></label>
                                     </td>
                                 </tr>
                                 <tr>

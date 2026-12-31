@@ -3,7 +3,7 @@
  * Plugin Name: Gexiro Content Protection
  * Plugin URI: https://gexiro.com/en/products/content-guardian-pro
  * Description: Lightweight, zero-dependency WordPress and WooCommerce copy shield, opt-in AI crawler controls, and local REST API, Store API and RSS exposure audit.
- * Version: 3.3.9
+ * Version: 3.3.11
  * Author: Gexiro
  * Author URI: https://gexiro.com
  * Text Domain: gexiro-content-protection
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('CONTENT_GUARDIAN_VERSION')) {
-    define('CONTENT_GUARDIAN_VERSION', '3.3.9');
+    define('CONTENT_GUARDIAN_VERSION', '3.3.11');
 }
 if (!defined('CONTENT_GUARDIAN_PLUGIN_URL')) {
     define('CONTENT_GUARDIAN_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -79,7 +79,7 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
             $args = [
                 'utm_source' => 'wp_free_audit',
                 'utm_medium' => $medium,
-                'utm_campaign' => 'v339',
+                'utm_campaign' => 'v3311',
             ];
             $host = $this->get_site_host();
             if ($host !== '') {
@@ -455,11 +455,13 @@ if (!class_exists('Content_Guardian_Free_Admin', false)) {
                 page_url varchar(255) NOT NULL,
                 user_agent text,
                 ip_address varchar(45),
+                context_data longtext,
                 created_at datetime DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (id),
                 KEY event_type (event_type),
                 KEY page_url (page_url),
-                KEY created_at (created_at)
+                KEY created_at (created_at),
+                KEY ip_address (ip_address)
             ) $charset_collate;";
 
             if (!function_exists('dbDelta')) {
