@@ -5,8 +5,8 @@
   <a href="https://github.com/gexiro-global/content-guardian-wp/actions/workflows/codeql.yml"><img src="https://github.com/gexiro-global/content-guardian-wp/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/gexiro-global/content-guardian-wp"><img src="https://api.scorecard.dev/projects/github.com/gexiro-global/content-guardian-wp/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://www.bestpractices.dev/projects/18533"><img src="https://www.bestpractices.dev/projects/18533/badge" alt="OpenSSF Best Practices"></a>
-  <a href="https://github.com/gexiro-global/content-guardian-wp/releases/tag/v3.3.9"><img src="https://img.shields.io/badge/GitHub_Release-v3.3.9-10B981?style=flat-square&logo=github&logoColor=white" alt="GitHub Release v3.3.9"></a>
-  <a href="https://wordpress.org/plugins/gexiro-content-protection/"><img src="https://img.shields.io/badge/WordPress.org-v3.3.9-21759B?style=flat-square&logo=wordpress&logoColor=white" alt="WordPress.org v3.3.9"></a>
+  <a href="https://github.com/gexiro-global/content-guardian-wp/releases/tag/v3.3.11"><img src="https://img.shields.io/badge/GitHub_Release-v3.3.11-10B981?style=flat-square&logo=github&logoColor=white" alt="GitHub Release v3.3.11"></a>
+  <a href="https://wordpress.org/plugins/gexiro-content-protection/"><img src="https://img.shields.io/badge/WordPress.org-v3.3.11-21759B?style=flat-square&logo=wordpress&logoColor=white" alt="WordPress.org v3.3.11"></a>
   <img src="https://img.shields.io/badge/PHP-7.4%20--%208.4-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP 7.4 - 8.4">
   <img src="https://img.shields.io/badge/License-GPL--2.0--or--later-10B981?style=flat-square" alt="GPL-2.0-or-later">
 </p>
@@ -46,7 +46,7 @@ Passive read-only HTTP GET audit conducted `2026-12-11` across `79` live retail 
 No single layer stops every scraper. An accurate operational boundary:
 
 1. **Edge WAF / CDN (e.g., Cloudflare Free, Bot Fight, AI Labyrinth):** Stops volumetric datacenter bursts and known bot networks at the edge before PHP runs. Does not selectively filter WooCommerce Store API product payloads, truncate WordPress `/feed/` full HTML, safeguard Checkout Blocks `Ctrl+V`, or embed provenance watermarks in copy without custom rules.
-2. **WordPress PHP Layer (`gexiro-content-protection` Free & Pro):** Free (`v3.3.9`, WordPress `7.2` tested) audits local exposure, sets opt-in `TDM-Reservation: 1` headers + 6-bot AI `robots.txt` rules, and keeps `<input>` / `<textarea>` / `<select>` / WooCommerce Checkout interactive. Pro enforces authenticated-only full REST/RSS/Store API payloads, scraper throttling, and invisible zero-width Unicode watermarking. It complements rather than replaces an edge CDN for massive network DDoS.
+2. **WordPress PHP Layer (`gexiro-content-protection` Free & Pro):** Free (`v3.3.11`, WordPress `7.2` tested) audits local exposure, sets opt-in `TDM-Reservation: 1` headers + 6-bot AI `robots.txt` rules, and keeps `<input>` / `<textarea>` / `<select>` / WooCommerce Checkout interactive. Pro enforces authenticated-only full REST/RSS/Store API payloads, scraper throttling, and invisible zero-width Unicode watermarking. It complements rather than replaces an edge CDN for massive network DDoS.
 3. **Browser JS / CSS Copy Locks Alone:** Useful friction against casual human copy-paste only; automated `curl`, Python, and LLM crawlers bypass browser DOM scripts completely unless server API and crawler controls are paired underneath.
 ---
 
@@ -77,14 +77,14 @@ Exit codes: `0` = low exposure, `2` = open scraping surfaces detected, `1` = inp
 
 ---
 
-## WordPress Plugin Installation (`v3.3.9`)
+## WordPress Plugin Installation (`v3.3.11`)
 
 Recommended (includes compiled `.mo` translation binaries for DE, PL, ES, FR, IT, JA, NL, PT-BR):
 
-1. Download the `v3.3.9` release build from [GitHub Releases (`v3.3.9`)](https://github.com/gexiro-global/content-guardian-wp/releases/tag/v3.3.9) or [content-guardian-free-latest.zip](https://gexiro.com/content-guardian/content-guardian-free-latest.zip?v=3.3.9) (also available via **Plugins -> Add New** -> [WordPress.org Directory](https://wordpress.org/plugins/gexiro-content-protection/)).
+1. Download the `v3.3.11` release build from [GitHub Releases (`v3.3.11`)](https://github.com/gexiro-global/content-guardian-wp/releases/tag/v3.3.11) or [content-guardian-free-latest.zip](https://gexiro.com/content-guardian/content-guardian-free-latest.zip?v=3.3.11) (also available via **Plugins -> Add New** -> [WordPress.org Directory](https://wordpress.org/plugins/gexiro-content-protection/)).
 2. Activate and open **Gexiro Content Protection -> Dashboard** to view your zero-external-request **Site Exposure Self-Audit**.
 
-*(The `plugin/` folder in this repository maintains `GPL-2.0-or-later` source parity with the published WordPress.org SVN `v3.3.9` release; compiled binary `.mo` catalogs are excluded from git text history and distributed in the WordPress.org ZIP and GitHub Release archive.)*
+*(The `plugin/` folder in this repository maintains `GPL-2.0-or-later` source parity with the published WordPress.org SVN `v3.3.11` release; compiled binary `.mo` catalogs are excluded from git text history and distributed in the WordPress.org ZIP and GitHub Release archive.)*
 
 ---
 

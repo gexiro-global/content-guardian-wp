@@ -7,7 +7,7 @@
  * and PHP2Shell-hardened telemetry.
  *
  * @package ContentGuardian
- * @version 3.3.9
+ * @version 3.3.11
  */
 
 if (!defined('ABSPATH')) {
@@ -32,6 +32,7 @@ if (!class_exists('Content_Guardian_Free_Protection_Engine', false)) {
             add_action('init', [$this, 'refresh_options']);
             add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_protection'], 20);
             add_action('send_headers', [$this, 'maybe_send_tdm_header']);
+            add_filter('rest_post_dispatch', [$this, 'maybe_add_rest_tdm_header'], 10, 3);
             add_filter('robots_txt', [$this, 'maybe_filter_ai_robots_txt'], 10, 2);
 
             add_action('wp_ajax_nopriv_content_guardian_log_event', [$this, 'log_protection_event']);
@@ -67,16 +68,40 @@ if (!class_exists('Content_Guardian_Free_Protection_Engine', false)) {
             return in_array($feature_name, $free_features, true);
         }
 
+        private function is_tdm_reservation_enabled(): bool {
+            if (empty($this->options)) {
+                $this->options = $this->get_protection_settings();
+            }
+            return !empty($this->options['tdm_reservation_header']);
+        }
+
         public function maybe_send_tdm_header(): void {
             if (is_admin() || headers_sent() || (defined('REST_REQUEST') && REST_REQUEST) || (defined('DOING_AJAX') && DOING_AJAX)) {
                 return;
             }
-            if (empty($this->options)) {
-                $this->options = $this->get_protection_settings();
-            }
-            if (!empty($this->options['tdm_reservation_header'])) {
+            if ($this->is_tdm_reservation_enabled()) {
                 header('TDM-Reservation: 1');
             }
+        }
+
+        /**
+         * Emit W3C TDM-Reservation: 1 on REST API GET/HEAD responses when opted in.
+         *
+         * @param mixed $result  REST response object.
+         * @param mixed $server  REST server instance.
+         * @param mixed $request Current REST request.
+         * @return mixed
+         */
+        public function maybe_add_rest_tdm_header($result, $server = null, $request = null) {
+            if (is_wp_error($result) || !is_object($result) || !method_exists($result, 'header') || !is_object($request) || !method_exists($request, 'get_method')) {
+                return $result;
+            }
+            $method = strtoupper((string) $request->get_method());
+            if (!in_array($method, ['GET', 'HEAD'], true) || !$this->is_tdm_reservation_enabled()) {
+                return $result;
+            }
+            $result->header('TDM-Reservation', '1');
+            return $result;
         }
 
         public function maybe_filter_ai_robots_txt($output, $public): string {

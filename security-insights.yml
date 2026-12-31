@@ -49,7 +49,7 @@ repository:
     automated-pipeline: false
     distribution-points:
       - uri: https://wordpress.org/plugins/gexiro-content-protection/
-        comment: WordPress.org Plugin Directory release (plugin/ directory parity at v3.3.9).
+        comment: WordPress.org Plugin Directory release (plugin/ directory parity at v3.3.11).
       - uri: https://github.com/gexiro-global/content-guardian-wp/releases
         comment: GitHub release archive.
   security:

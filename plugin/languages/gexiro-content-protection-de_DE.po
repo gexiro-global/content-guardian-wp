@@ -217,3 +217,9 @@ msgstr "Entsperren"
 
 msgid "Reset All Statistics"
 msgstr "Alle Statistiken zurücksetzen"
+
+msgid "%1$d published WooCommerce products (%2$d with managed stock limits) are readable as structured JSON at /wp-json/wc/store/v1/products (names, descriptions, prices, add-to-cart maximums, images)."
+msgstr "%1$d veröffentlichte WooCommerce-Produkte (%2$d mit verwaltetem Lagerbestandslimit) sind als strukturiertes JSON unter /wp-json/wc/store/v1/products abrufbar (Namen, Beschreibungen, Preise, Warenkorb-Maximalmengen, Bilder)."
+
+msgid "Emit TDM-Reservation: 1 HTTP header on frontend pages and GET/HEAD REST API responses (EU AI Act Art. 53 / DSM Art. 4 signal)"
+msgstr "HTTP-Header TDM-Reservation: 1 auf Frontend-Seiten und GET/HEAD-REST-API-Antworten senden (EU AI Act Art. 53 / DSM Art. 4 Signal)"

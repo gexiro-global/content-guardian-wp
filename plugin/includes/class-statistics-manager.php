@@ -5,7 +5,7 @@
  * Handles protection statistics, analytics queries, and automatic log retention pruning.
  *
  * @package ContentGuardian
- * @version 3.3.9
+ * @version 3.3.11
  */
 
 if (!defined('ABSPATH')) {
@@ -26,13 +26,8 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
                 return;
             }
 
-            global $wpdb;
-            $table_name = $wpdb->prefix . 'content_guardian_statistics';
-
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_name)) !== $table_name) {
-                $this->create_statistics_table();
-            }
+            // Run dbDelta once per plugin version change so upgrades add new columns/indexes in place.
+            $this->create_statistics_table();
 
             update_option('content_guardian_db_version', CONTENT_GUARDIAN_VERSION);
         }
@@ -49,11 +44,13 @@ if (!class_exists('Content_Guardian_Free_Statistics_Manager', false)) {
                 page_url varchar(255) NOT NULL,
                 user_agent text,
                 ip_address varchar(45),
+                context_data longtext,
                 created_at datetime DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (id),
                 KEY event_type (event_type),
                 KEY page_url (page_url),
-                KEY created_at (created_at)
+                KEY created_at (created_at),
+                KEY ip_address (ip_address)
             ) $charset_collate;";
 
             if (!function_exists('dbDelta')) {

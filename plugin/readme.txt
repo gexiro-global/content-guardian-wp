@@ -4,7 +4,7 @@ Tags: ai-crawlers, anti-scraping, woocommerce, rest-api, copy-protection
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.3.9
+Stable tag: 3.3.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,15 @@ Simply upload and activate **Content Guardian Pro** via **Plugins -> Add New -> 
 
 == Changelog ==
 
+= 3.3.11 =
+* Excluded backorder-enabled products (`_backorders` set to `yes` or `notify`) from the local WooCommerce Store API stock limit count in WP Admin so reported counts reflect non-backorder stock-managed products.
+* Tightened the opt-in REST `TDM-Reservation: 1` filter to fail closed when the request object lacks an HTTP method.
+
+= 3.3.10 =
+* Extended the opt-in W3C `TDM-Reservation: 1` header option (`rest_post_dispatch`) so `GET` and `HEAD` WordPress REST API responses carry the header when enabled (off by default).
+* Extended the local WP Admin Site Exposure Self-Audit WooCommerce Store API check with a local query counting stock-managed published products excluding `sold_individually` items (zero external requests).
+* Aligned the local `content_guardian_statistics` database schema (`context_data` column and `ip_address` index) with Content Guardian Pro for clean Free-to-Pro upgrades.
+
 = 3.3.9 =
 * Expanded the local WP Admin Site Exposure Self-Audit with dedicated checks for WooCommerce Store API (`/wp-json/wc/store/v1/products`), RSS Reading settings, and opt-in AI policy controls (zero external requests).
 * Added direct domain-prefilled links from the self-audit panel to the read-only external exposure check and Pro pricing page when opened by an administrator.
@@ -139,6 +148,12 @@ Simply upload and activate **Content Guardian Pro** via **Plugins -> Add New -> 
 * Added WordPress 6.2+ `%i` prepared SQL table identifier support and opt-in Clean Uninstall handler (`uninstall.php`).
 
 == Upgrade Notice ==
+
+= 3.3.11 =
+Excludes backorder-enabled products from the local WooCommerce Store API stock limit count and fails closed on missing REST request methods.
+
+= 3.3.10 =
+Extends opt-in TDM-Reservation headers to GET/HEAD REST API responses, adds local WooCommerce stock exposure count to the self-audit, and aligns statistics schema with Pro 3.3.10.
 
 = 3.3.9 =
 Expands the local WP Admin exposure self-audit with dedicated WooCommerce Store API and AI policy status tiles and updates dashboard clarity.

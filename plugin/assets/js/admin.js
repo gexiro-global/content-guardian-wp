@@ -4,7 +4,7 @@
     'use strict';
 
     window.ContentGuardianAdmin = {
-        version: '3.3.9',
+        version: '3.3.11',
         init: function() {
             return true;
         }
