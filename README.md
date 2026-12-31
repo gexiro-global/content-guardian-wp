@@ -15,8 +15,8 @@
 
 **Content Guardian** (`gexiro-content-protection`) is a lightweight, zero-external-request WordPress & WooCommerce content protection plugin (`GPL-2.0-or-later`), paired here with a **zero-dependency Python 3 read-only CLI auditor** (`cli/wp_exposure_check.py`) to inspect public scraping leaks across:
 
-1. `/wp-json/wp/v2/posts` (unauthenticated full-article JSON responses)
-2. `/wp-json/wc/store/v1/products` (public WooCommerce product catalog, descriptions, pricing & gallery URLs)
+1. `/wp-json/wp/v2/posts` (+ conditional `/?rest_route=/wp/v2/posts` fallback if `/wp-json/` returns 401/403/404)
+2. `/wp-json/wc/store/v1/products` (+ conditional `/?rest_route=` fallback & exact stock-quantity leak heuristic across `add_to_cart.maximum` / `low_stock_remaining`)
 3. `/feed/` (full-HTML `<content:encoded>` syndication feeds)
 4. `/robots.txt` & `TDM-Reservation: 1` (`GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended`, `Bytespider`, `PerplexityBot`)
 
